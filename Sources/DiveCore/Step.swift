@@ -56,6 +56,12 @@ public struct Step: Equatable, Sendable {
         }
     }
 
+    public var writes: Bool {
+        guard kind == .key else { return kind == .type }
+        guard let combo = KeyCombo(text ?? "") else { return false }
+        return combo.key.name.count == 1 && !combo.modifiers.contains(.command)
+    }
+
     private static func number(_ value: Any?) -> Double? {
         let parsed = (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap(Double.init)
         guard let parsed, parsed.isFinite, abs(parsed) < 1_000_000 else { return nil }

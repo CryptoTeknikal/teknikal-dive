@@ -1,0 +1,127 @@
+import XCTest
+
+@testable import DiveCore
+
+final class ClaudeSessionTests: XCTestCase {
+    private func json(_ data: Data?) throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(data)) as? [String: Any])
+    }
+
+    private func nothing(_: [String: Any]) async -> ToolResult { ToolResult(text: "screen") }
+
+    private func eventually(_ what: String, _ check: () async -> Bool) async {
+        for _ in 0..<600 {
+            if await check() { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("Never happened: \(what)")
+    }
+
+    private func script(_ body: String) throws -> String {
+        let path = NSTemporaryDirectory() + "claude-\(UUID().uuidString)"
+        try "#!/bin/bash\n\(body)\n".write(toFile: path, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+        addTeardownBlock { try? FileManager.default.removeItem(atPath: path) }
+        return path
+    }
+
+    func testToolSpeaksMCP() async throws {
+        let hello = Data(#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#.utf8)
+        let welcome = try json(await Tool.reply(to: hello, act: nothing))
+        XCTAssertEqual((welcome["result"] as? [String: Any])?["protocolVersion"] as? String, "2025-06-18")
+        let call = Data(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"act","arguments":{"steps":[]}}}"#.utf8)
+        let called = try json(await Tool.reply(to: call, act: nothing))
+        let content = (called["result"] as? [String: Any])?["content"] as? [[String: Any]]
+        XCTAssertEqual(content?.first?["text"] as? String, "screen")
+        let note = await Tool.reply(to: Data(#"{"method":"notifications/initialized"}"#.utf8), act: nothing)
+        XCTAssertNil(note)
+        let odd = try json(await Tool.reply(to: Data(#"{"id":3,"method":"resources/list"}"#.utf8), act: nothing))
+        XCTAssertNotNil(odd["error"])
+    }
+
+    func testLinesComeWholeHoweverTheyArrive() {
+        var buffer = LineBuffer()
+        XCTAssertEqual(buffer.add(Data("ab".utf8)), [])
+        XCTAssertEqual(buffer.add(Data("c\nd\n\ne".utf8)), [Data("abc".utf8), Data("d".utf8)])
+        XCTAssertEqual(buffer.add(Data("\n".utf8)), [Data("e".utf8)])
+    }
+
+    func testAStoppedTurnStaysSilentAndTheNextIsHeard() async throws {
+        let claude = try script(
+            """
+            n=0
+            while read -r line; do
+              case "$line" in
+                *control_request*) echo '{"type":"result","is_error":true,"subtype":"error_during_execution"}' ;;
+                *first*) ;;
+                *) echo '{"type":"result","is_error":false,"result":"second done"}' ;;
+              esac
+            done
+            """)
+        let heard = Heard()
+        let session = ClaudeSession(
+            options: .init(claude: claude, model: "m"), folder: URL(fileURLWithPath: NSTemporaryDirectory()),
+            act: nothing, onEvent: { await heard.add($0) })
+        await session.send("first")
+        await session.interrupt()
+        await session.send("second")
+        await eventually("an answer") { await !heard.events.isEmpty }
+        let events = await heard.events
+        XCTAssertEqual(events, [.finished("second done")])
+        await session.end()
+    }
+
+    func testAClaudeThatIsMissingOrDiesSaysSo() async throws {
+        for claude in ["/nowhere/claude", try script("exit 1")] {
+            let heard = Heard()
+            let session = ClaudeSession(
+                options: .init(claude: claude, model: "m"), folder: URL(fileURLWithPath: NSTemporaryDirectory()),
+                act: nothing, onEvent: { await heard.add($0) })
+            await session.send("halo")
+            await eventually("a failure") { await !heard.events.isEmpty }
+            guard case .failed = await heard.events.first else { return XCTFail("Expected a failure") }
+        }
+    }
+
+    func testRealClaudeDrivesAFakeMac() async throws {
+        guard let claude = ProcessInfo.processInfo.environment["DIVE_CLAUDE"] else {
+            throw XCTSkip("Set DIVE_CLAUDE to the claude binary to run this one")
+        }
+        let mac = FakeMac()
+        let link = Link()
+        let log = Log()
+        let session = ClaudeSession(
+            options: .init(claude: claude, model: "claude-sonnet-5-6", netcat: "/usr/bin/nc"),
+            folder: URL(fileURLWithPath: NSTemporaryDirectory()),
+            act: { await link.dive?.act($0) ?? ToolResult(text: "") },
+            onEvent: { event in
+                switch event {
+                case .finished(let text): await link.dive?.finished(text)
+                case .failed(let text): await link.dive?.failed(text)
+                }
+            })
+        let dive = Dive(mac: mac, brain: session) { log.add($0) }
+        await link.set(dive)
+        for words in ["buka Notes, terus bikin note baru isinya beli kopi", "tambahin telpon Rifky"] {
+            let start = Date()
+            let seen = mac.steps.count
+            await dive.say(words)
+            await eventually("a step") { mac.steps.count > seen }
+            print("first step after \(Date().timeIntervalSince(start)) s")
+            await eventually("the end") { log.events.last == .ready }
+        }
+        print(mac.steps, log.events)
+        XCTAssertTrue(mac.steps.contains { $0.text?.lowercased().contains("beli kopi") == true })
+        await session.end()
+    }
+}
+
+private actor Heard {
+    private(set) var events: [ClaudeEvent] = []
+    func add(_ event: ClaudeEvent) { events.append(event) }
+}
+
+private actor Link {
+    private(set) var dive: Dive?
+    func set(_ dive: Dive) { self.dive = dive }
+}
