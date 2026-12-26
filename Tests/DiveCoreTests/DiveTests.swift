@@ -7,6 +7,7 @@ final class FakeMac: MacControl, @unchecked Sendable {
     private var ran: [Step] = []
     private var now = Front(app: "Notes", bundleID: "com.apple.Notes")
     var targets: [Int: Target] = [1: Target(role: "button", label: "New Note"), 2: Target(role: "button", label: "Send")]
+    var elements: [Element] = []
     var beforeStep: (@Sendable (Step) async -> Void)?
 
     var steps: [Step] { lock.withLock { ran } }
@@ -24,7 +25,7 @@ final class FakeMac: MacControl, @unchecked Sendable {
     }
 
     func look(picture: Bool) async -> ScreenState {
-        ScreenState(front: await front(), picture: picture ? Picture(jpeg: Data([1]), width: 2, height: 1) : nil)
+        ScreenState(front: await front(), elements: elements, picture: picture ? Picture(jpeg: Data([1]), width: 2, height: 1) : nil)
     }
 }
 
@@ -96,7 +97,7 @@ final class DiveTests: XCTestCase {
 
     func testSendWaitsForAYes() async {
         let dive = dive()
-        await dive.say("kirim ke Rifky")
+        await dive.say("kirim ke Budi")
         async let result = dive.act(steps([["do": "click", "element": 2]]))
         await log.wait(for: .asking("Click \"Send\""))
         XCTAssertEqual(mac.steps, [])
@@ -105,9 +106,21 @@ final class DiveTests: XCTestCase {
         XCTAssertEqual(mac.steps.count, 1)
     }
 
+    func testAYesIsOnlyForWhatWasThereWhenAsked() async {
+        let dive = dive()
+        await dive.say("kirim ke Budi")
+        async let result = dive.act(steps([["do": "click", "element": 2]]))
+        await log.wait(for: .asking("Click \"Send\""))
+        mac.targets[2] = Target(role: "button", label: "Delete chat")
+        await dive.answer(true)
+        let text = await result.text
+        XCTAssertTrue(text.contains("The screen changed"))
+        XCTAssertEqual(mac.steps, [])
+    }
+
     func testANoOrSilenceRunsNothing() async {
         let dive = dive(answerTime: .milliseconds(40))
-        await dive.say("kirim ke Rifky")
+        await dive.say("kirim ke Budi")
         async let refused = dive.act(steps([["do": "click", "element": 2]]))
         await log.wait(for: .asking("Click \"Send\""))
         await dive.answer(false)
@@ -120,7 +133,7 @@ final class DiveTests: XCTestCase {
 
     func testOtherWordsWhileAskingAreANoAndGetHeard() async {
         let dive = dive()
-        await dive.say("kirim ke Rifky")
+        await dive.say("kirim ke Budi")
         async let result = dive.act(steps([["do": "click", "element": 2]]))
         await log.wait(for: .asking("Click \"Send\""))
         await dive.say("ganti dulu pesannya jadi besok")

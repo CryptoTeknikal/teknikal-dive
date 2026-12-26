@@ -93,7 +93,7 @@ public struct ScreenState: Equatable, Sendable {
     public var text: String {
         var lines = ["<screen>", "In front: \(front.app)" + (window.isEmpty ? "" : ", window \"\(window)\"")]
         lines += elements.map(\.line)
-        if elements.isEmpty { lines.append("(this app lists no elements: use the picture)") }
+        if elements.isEmpty { lines.append("(this app lists no elements: ask for a picture)") }
         if isCut { lines.append("(more elements exist: scroll or narrow down to see them)") }
         if let picture { lines.append("Picture: \(picture.width)x\(picture.height), whole display") }
         lines.append("</screen>")

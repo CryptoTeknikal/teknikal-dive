@@ -15,6 +15,11 @@ public protocol Brain: Sendable {
 public struct ToolResult: Sendable {
     public var text: String
     public var picture: Picture?
+
+    public init(text: String, picture: Picture? = nil) {
+        self.text = text
+        self.picture = picture
+    }
 }
 
 public enum DiveEvent: Equatable, Sendable {
@@ -177,6 +182,9 @@ public actor Dive {
                 return "The user said no to: \(reason). Do not try it another way."
             }
             if turn != mine { return Dive.stopped }
+            if step.isPointed, await mac.target(of: step) != target {
+                return "The screen changed while the user was answering: look again and ask again."
+            }
         }
         onEvent(.doing(Narration.of(step, target)))
         do {

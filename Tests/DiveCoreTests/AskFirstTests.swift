@@ -57,7 +57,7 @@ final class AskFirstTests: XCTestCase {
     }
 
     func testClaudeCanAskByItself() {
-        let step = Step(.click, x: 10, y: 20, ask: "Kirim pesan ke Rifky")
-        XCTAssertEqual(ask.reason(for: step, target: nil, front: notes), "Kirim pesan ke Rifky")
+        let step = Step(.click, x: 10, y: 20, ask: "Kirim pesan ke Budi")
+        XCTAssertEqual(ask.reason(for: step, target: nil, front: notes), "Kirim pesan ke Budi")
     }
 }
