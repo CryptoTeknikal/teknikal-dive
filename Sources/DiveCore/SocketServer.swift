@@ -18,8 +18,9 @@ public final class SocketServer: @unchecked Sendable {
     public init(onLine: @escaping @Sendable (Data) async -> Data?) throws {
         signal(SIGPIPE, SIG_IGN)
         var template = Array((NSTemporaryDirectory() + "dive.XXXXXX").utf8CString)
-        guard let made = mkdtemp(&template) else { throw DiveError("Could not make a private folder") }
-        folder = String(cString: made)
+        let made = template.withUnsafeMutableBufferPointer { mkdtemp($0.baseAddress!).map { String(cString: $0) } }
+        guard let made else { throw DiveError("Could not make a private folder") }
+        folder = made
         path = folder + "/s"
         listener = socket(AF_UNIX, streamSocket, 0)
         try SocketServer.bind(listener, to: path)
