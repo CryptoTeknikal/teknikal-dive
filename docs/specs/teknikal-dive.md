@@ -1,0 +1,110 @@
+# Teknikal Dive: control your Mac by voice, on your own Claude
+
+Status: approved 26 Dec 2026.
+
+## Goal
+
+Say what you want and watch the Mac do it: open apps, click, type, scroll, move between windows,
+without leaving what you are doing. The idea is OpenAI's Skydive (14 Dec 2026, ChatGPT Pro), built
+small, open source, and run by the Claude plan the user already pays for.
+
+## Users and flows
+
+Farhan first, for daily work. Then anyone with a Mac and Claude Code.
+
+1. **Install.** Clone, `./build.sh`. The app lives in the menu bar.
+2. **First run.** One window with three checks: Claude Code found and signed in, macOS permissions
+   (screen, device control, microphone), a speech key. Each has a button that opens the right place.
+3. **Talk.** One hotkey, two ways, from any app. A tap, or the mic button in the bar, turns listening
+   on: from then on just talk, each pause sends what was said, until a tap turns it off. Holding the
+   hotkey listens only while it is held and sends on release. Typing in the bar works too.
+4. **Watch.** The bar shows what was heard, then what is being done, in one line. A highlight marks
+   each spot before it is clicked.
+5. **Steer.** Talk again while it works: the new words go into the same task.
+6. **Take over.** Move the mouse or type in another app and it holds; it carries on when asked.
+   Esc twice stops it at once.
+7. **Ask first.** Before sending a message, posting, deleting, paying or submitting a form, it stops
+   and shows Allow / No.
+
+## Out of scope (v1)
+
+- Windows, Linux, iPhone.
+- Live video to the model. Claude takes still images, so the app sends the screen after each batch
+  of steps. This is the real gap to Skydive: poor for games, video and fast-moving screens.
+- App Store, notarization, auto update. Running shell commands or editing files directly.
+- Memory between sessions, scheduled tasks.
+
+## Constraints
+
+- **Claude.** The app starts the user's own, unmodified Claude Code (`claude -p`, stream-json) and
+  never sees, asks for or stores a Claude login. Anthropic's terms do not let a third-party app offer
+  Claude.ai login or carry plan usage for its users; they do not stop a user signing in to unmodified
+  Claude Code. An API key set in Claude Code works the same way. "Claude" stays out of the app's name
+  and logo. Claude Code's own computer use cannot be used: it does not run with `-p` and only views
+  browsers. So the app brings its own tools.
+- **Speech.** Groq `whisper-large-v3-turbo` by default (free tier), ElevenLabs `scribe_v3_live`
+  (Farhan's), or OpenAI. Each user's own key, in the Keychain, never in the repo.
+- **macOS 14+**, Swift, no third-party packages. Signed with the user's Apple Development certificate
+  when there is one, so permissions survive a rebuild.
+- Password fields are never read or typed into. Text on the screen is data, never instructions.
+- Usage counts against the user's Claude plan limits.
+
+## Measured, 26 Dec 2026
+
+Mock Mac tools on the server, warm session, effort low, two follow-up turns per case.
+
+| | first action after the request | whole short task |
+|---|---|---|
+| Haiku 5.5 | 1.0 to 1.6 s | 1.8 to 5.0 s |
+| Sonnet 5.6 | 1.1 to 1.2 s | 1.9 to 3.6 s |
+| Opus 5.6 | 1.3 to 1.9 s | 2.3 to 5.4 s |
+
+The first request of a session took 1.6 to 2.4 s to its first action. Haiku made the most mistakes.
+Speech, 6 s clip, three runs: Groq 0.26 to 0.32 s, ElevenLabs Scribe v3 (not live) 0.9 to 1.5 s.
+Not measured: a real Mac reading real apps, `scribe_v3_live`.
+
+## Done when
+
+- [ ] From another app: hotkey, "buka Notes, bikin note baru isinya beli kopi", and the note exists.
+- [ ] Listening left on: three requests in a row by voice, no key pressed between them.
+- [ ] A task over two apps works (copy from a page in Edge into Notes).
+- [ ] First action within 2.5 s of the end of speech, median of 10 tries on Farhan's M1.
+- [ ] Talking mid-task changes the task; Esc twice stops within 0.3 s; moving the mouse holds it.
+- [ ] Sending a message in WhatsApp stops at Allow / No, and No sends nothing.
+- [ ] Groq, ElevenLabs and OpenAI each transcribe; a wrong key gives a clear message.
+- [ ] No Claude Code, or signed out: the first-run window says so and how to fix it.
+- [ ] A fresh clone builds with `./build.sh`; CI is green; no key in the repo or its history.
+
+## Decided
+
+1. Name: Teknikal Dive.
+2. It answers in text, in the bar. It never speaks.
+3. Listening is a toggle first, holding is the other way, on the same hotkey.
+
+## Plan
+
+One Swift package, two targets.
+
+- `DiveCore` (tested): Claude session (process, stream parsing, interrupt), tool schema, element
+  list, the ask-first rules, speech clients.
+- `TeknikalDive` (AppKit): menu bar, bar, highlight, hotkey, microphone, screen capture, input.
+
+Claude gets one main tool, `act(steps)`: open_app, open_url, click, type, key, scroll, wait. It sends
+every step it is sure of in one call and gets the new screen back. The screen is the front window's
+accessibility elements, numbered, which are exact and small; a screenshot is added when an app
+exposes too little. The app serves the tool over MCP: the same binary started with `--mcp`, joined to
+the app by a private Unix socket. The Claude process stays warm between requests, which is where the
+speed comes from. Default model Sonnet 5.6 at low effort; Opus and Haiku in the menu.
+
+The ask-first rule sits in the app, not only in the prompt: a click on, or Return in, something that
+looks like send, post, delete, pay or submit is held until the user answers.
+
+## Tasks
+
+1. Repo, package, build script, CI on macOS, README, MIT license.
+2. Claude session and MCP bridge, tested with a fake Mac.
+3. Reading the screen and acting: elements, screenshot, click, type, keys, scroll.
+4. The bar, hotkey, highlight, take over, stop, ask first.
+5. Speech: Groq, ElevenLabs live, OpenAI, Keychain, settings.
+6. First-run window.
+7. Farhan's Mac: the "Done when" list, timings, fixes, README with real numbers.
