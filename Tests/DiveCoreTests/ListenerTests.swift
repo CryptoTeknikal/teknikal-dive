@@ -93,9 +93,9 @@ final class ListenerTests: XCTestCase {
         for _ in 0..<2 {
             await listener.press()
             await listener.release(send: true)
+            await listener.settled()
         }
-        await listener.settled()
         let all = await events.all
-        XCTAssertEqual(all, [.hearing, .ended, .hearing, .ended, .nothing, .problem("no credit")])
+        XCTAssertEqual(all, [.hearing, .ended, .nothing, .hearing, .ended, .problem("no credit")])
     }
 }

@@ -1,5 +1,60 @@
 # Teknikal Dive
 
-Control your Mac by voice, on your own Claude. By Crypto Teknikal.
+Say what you want and watch your Mac do it: open apps, click, type, scroll. It runs on the Claude
+plan you already have, through your own Claude Code. By Crypto Teknikal.
 
-Being built: see [the spec](docs/specs/teknikal-dive.md).
+## What you need
+
+- A Mac with macOS 14 or later, and Xcode or its command line tools (`xcode-select --install`).
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in: run `claude` once.
+- A speech key. [Groq](https://console.groq.com/keys) is the default and has a free tier. ElevenLabs
+  and OpenAI work too, and are paid.
+
+## Install
+
+```sh
+git clone https://github.com/CryptoTeknikal/teknikal-dive.git
+cd teknikal-dive
+./build.sh
+```
+
+The settings window opens by itself and shows what is still missing: Claude, three permissions, and
+the speech key. The app then lives in the menu bar. macOS asks once in a while whether it may still
+record the screen: that is macOS's own reminder.
+
+## Use
+
+The hotkey is Control Option D, from any app. You can change it in Settings.
+
+| | |
+|---|---|
+| Tap the hotkey, or the mic in the bar | It listens until you tap again. Just talk: every pause sends what you said |
+| Hold the hotkey | It listens while you hold it and sends when you let go |
+| Type in the bar | The same, without speaking |
+| Talk while it works | It changes course |
+| Move the mouse, or type somewhere else | It waits. Talk or press play to go on |
+| Esc twice | It stops |
+
+Before it sends, posts, deletes, pays or submits, it asks. Press Allow or No, or say yes or no. It
+finds these by the name of the button, by where Return is pressed, and by Claude saying so itself. A
+button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
+password fields.
+
+## What goes where
+
+- **Your screen** goes to Claude, through Claude Code on your own account: the names and contents of
+  what is in the front window, and a picture of the display when that is not enough. Only while you
+  have a request running.
+- **Your voice** goes to the speech service you chose, only when it hears someone talking and the mic
+  is on.
+- **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.
+
+It counts against your Claude plan's limits. Claude sees still pictures, not live video, so games and
+fast moving screens are not for it.
+
+## Develop
+
+`swift test` runs the core's tests, on Linux too. `ci/e2e.sh` drives the real app on a CI Mac, with a
+scripted Claude. How it is put together: [the spec](docs/specs/teknikal-dive.md).
+
+Teknikal Dive is not made or endorsed by Anthropic. MIT license.
