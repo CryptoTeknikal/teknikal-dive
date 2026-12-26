@@ -2,11 +2,23 @@ name: test
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "try/**"]
 jobs:
-  test:
+  core:
+    runs-on: ubuntu-24.04
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test
+  mac:
     runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: swift test
+      - run: ci/e2e.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: /tmp/dive-e2e

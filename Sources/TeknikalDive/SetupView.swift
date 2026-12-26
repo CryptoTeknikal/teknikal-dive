@@ -1,0 +1,147 @@
+import DiveCore
+import SwiftUI
+
+struct SetupView: View {
+    static let size = NSSize(width: 480, height: 670)
+
+    @ObservedObject var model: Model
+    @ObservedObject var settings: Settings
+    let isHotkeyFree: (KeyCombo) -> Bool
+
+    @State private var key = ""
+    @State private var given: [Permission: Bool] = [:]
+    @State private var isRecording = false
+    @State private var isTaken = false
+    private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        Form {
+            Section("Claude") {
+                row(isDone: model.claude == .ready, title: "Claude Code", detail: claude) {
+                    if model.claude == .missing {
+                        Link("Install", destination: URL(string: "https://code.claude.com/docs/en/setup")!)
+                    }
+                    if model.claude != .checking { Button("Check again") { Task { await model.check() } } }
+                }
+                Picker("Model", selection: $settings.model) {
+                    ForEach(Settings.models, id: \.0) { Text($0.1).tag($0.0) }
+                }
+            }
+            Section("Permissions") {
+                ForEach(Permission.allCases, id: \.self) { permission in
+                    row(isDone: given[permission] == true, title: permission.name, detail: permission.place) {
+                        if given[permission] != true { Button("Allow") { permission.ask() } }
+                    }
+                }
+            }
+            Section("Speech") {
+                Picker("Service", selection: $settings.provider) {
+                    ForEach(SpeechProvider.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                HStack {
+                    SecureField("Key", text: $key, prompt: Text("Paste your key"))
+                        .onChange(of: key) { settings.set(key, for: settings.provider) }
+                    Link("Get one", destination: settings.provider.keyPage)
+                }
+                Picker("Language", selection: $settings.language) {
+                    ForEach(Settings.languages, id: \.0) { Text($0.1).tag($0.0) }
+                }
+                TextField("Names to expect", text: $settings.words, prompt: Text("With commas between"))
+            }
+            Section {
+                LabeledContent("Hotkey") {
+                    Button(isRecording ? "Press the keys..." : settings.hotkey.symbols) { isRecording.toggle() }
+                        .background(KeyCatcher(isOn: $isRecording, onKeys: use))
+                }
+            } footer: {
+                Text(isTaken ? "Another app uses that one: pick other keys." : "Tap: listen until you tap again. Hold: listen while held.")
+                    .foregroundStyle(isTaken ? .orange : .secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: SetupView.size.width, height: SetupView.size.height)
+        .onAppear(perform: refresh)
+        .onReceive(clock) { _ in refresh() }
+        .onChange(of: settings.provider) { key = settings.key(settings.provider) }
+        .task { key = settings.key(settings.provider) }
+    }
+
+    private var claude: String {
+        switch model.claude {
+        case .checking: return "Checking..."
+        case .missing: return "Not found on this Mac"
+        case .signedOut: return "Not signed in: run claude in Terminal once"
+        case .ready: return "Signed in, uses your own plan"
+        }
+    }
+
+    private func row(
+        isDone: Bool, title: String, detail: String, @ViewBuilder action: () -> some View
+    ) -> some View {
+        HStack {
+            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isDone ? Color.green : .secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            action()
+        }
+    }
+
+    private func refresh() {
+        for permission in Permission.allCases where given[permission] != permission.isGiven {
+            given[permission] = permission.isGiven
+        }
+    }
+
+    private func use(_ combo: KeyCombo) {
+        isRecording = false
+        isTaken = !isHotkeyFree(combo)
+        if !isTaken { settings.hotkey = combo }
+    }
+}
+
+private struct KeyCatcher: NSViewRepresentable {
+    @Binding var isOn: Bool
+    let onKeys: (KeyCombo) -> Void
+
+    func makeCoordinator() -> Catcher { Catcher() }
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        context.coordinator.onKeys = onKeys
+        context.coordinator.listen(isOn)
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: Catcher) { coordinator.listen(false) }
+
+    @MainActor
+    final class Catcher {
+        var onKeys: ((KeyCombo) -> Void)?
+        private var monitor: Any?
+
+        func listen(_ wanted: Bool) {
+            guard wanted == (monitor == nil) else { return }
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard wanted else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                MainActor.assumeIsolated { self?.caught(event) }
+                return nil
+            }
+        }
+
+        private func caught(_ event: NSEvent) {
+            var modifiers = Set<KeyCombo.Modifier>()
+            if event.modifierFlags.contains(.command) { modifiers.insert(.command) }
+            if event.modifierFlags.contains(.option) { modifiers.insert(.option) }
+            if event.modifierFlags.contains(.control) { modifiers.insert(.control) }
+            if event.modifierFlags.contains(.shift) { modifiers.insert(.shift) }
+            guard let combo = KeyCombo(code: event.keyCode, modifiers: modifiers) else { return }
+            let isFunctionKey = combo.key.name.hasPrefix("f") && combo.key.name.count > 1
+            if isFunctionKey || !modifiers.subtracting([.shift]).isEmpty { onKeys?(combo) }
+        }
+    }
+}

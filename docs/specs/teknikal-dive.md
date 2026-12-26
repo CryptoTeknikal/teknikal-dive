@@ -61,7 +61,8 @@ Mock Mac tools on the server, warm session, effort low, two follow-up turns per 
 
 The first request of a session took 1.6 to 2.4 s to its first action. Haiku made the most mistakes.
 Speech, 6 s clip, three runs: Groq 0.26 to 0.32 s, ElevenLabs Scribe v3 (not live) 0.9 to 1.5 s.
-Not measured: a real Mac reading real apps, `scribe_v3_live`.
+In the app's own code, one run on a 7 s clip, after the last word: ElevenLabs live 0.26 s, Groq 0.75 s,
+OpenAI 0.84 s. Listening left on adds the 0.7 s pause that ends a sentence; holding the key does not.
 
 ## Done when
 
@@ -71,7 +72,7 @@ Not measured: a real Mac reading real apps, `scribe_v3_live`.
 - [ ] First action within 2.5 s of the end of speech, median of 10 tries on Farhan's M1.
 - [ ] Talking mid-task changes the task; Esc twice stops within 0.3 s; moving the mouse holds it.
 - [ ] Sending a message in WhatsApp stops at Allow / No, and No sends nothing.
-- [ ] Groq, ElevenLabs and OpenAI each transcribe; a wrong key gives a clear message.
+- [x] Groq, ElevenLabs and OpenAI each transcribe; a wrong key gives a clear message.
 - [ ] No Claude Code, or signed out: the first-run window says so and how to fix it.
 - [ ] A fresh clone builds with `./build.sh`; CI is green; no key in the repo or its history.
 
@@ -92,8 +93,8 @@ One Swift package, two targets.
 Claude gets one main tool, `act(steps)`: open_app, open_url, click, type, key, scroll, wait. It sends
 every step it is sure of in one call and gets the new screen back. The screen is the front window's
 accessibility elements, numbered, which are exact and small; a screenshot is added when an app
-exposes too little. The app serves the tool over MCP: the same binary started with `--mcp`, joined to
-the app by a private Unix socket. The Claude process stays warm between requests, which is where the
+exposes too little. The app serves the tool over MCP on a private Unix socket, which
+Claude Code reaches through the system's `nc -U`. The Claude process stays warm between requests, which is where the
 speed comes from. Default model Sonnet 5.6 at low effort; Opus and Haiku in the menu.
 
 The ask-first rule sits in the app, not only in the prompt: a click on, or Return in, something that

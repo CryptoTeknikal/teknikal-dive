@@ -1,0 +1,70 @@
+import Combine
+import DiveCore
+import Foundation
+import Security
+
+@MainActor
+final class Settings: ObservableObject {
+    static let models = [
+        ("claude-sonnet-5-6", "Sonnet 5.6, fast"), ("claude-opus-5-6", "Opus 5.6, careful"),
+        ("claude-haiku-5-5", "Haiku 5.5, fastest"),
+    ]
+    static let languages = [("", "Any language"), ("id", "Indonesia"), ("en", "English"), ("ja", "日本語")]
+    static let firstHotkey = KeyCombo("control+option+d")!
+
+    @Published var provider: SpeechProvider { didSet { save("provider", provider.rawValue) } }
+    @Published var model: String { didSet { save("model", model) } }
+    @Published var language: String { didSet { save("language", language) } }
+    @Published var words: String { didSet { save("words", words) } }
+    @Published var hotkey: KeyCombo { didSet { save("hotkey", hotkey.text) } }
+    @Published private var keys: [SpeechProvider: String] = [:]
+
+    private let store = UserDefaults.standard
+
+    init() {
+        provider = store.string(forKey: "provider").flatMap(SpeechProvider.init) ?? .groq
+        model = store.string(forKey: "model") ?? Settings.models[0].0
+        language = store.string(forKey: "language") ?? ""
+        words = store.string(forKey: "words") ?? ""
+        hotkey = store.string(forKey: "hotkey").flatMap(KeyCombo.init) ?? Settings.firstHotkey
+        for provider in SpeechProvider.allCases { keys[provider] = Keychain.read(provider.rawValue) }
+    }
+
+    var claudePath: String? { store.string(forKey: "claude") }
+
+    var speech: SpeechOptions {
+        let hints = words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return SpeechOptions(
+            provider: provider, key: key(provider), language: language, words: hints.filter { !$0.isEmpty })
+    }
+
+    func key(_ provider: SpeechProvider) -> String { keys[provider] ?? "" }
+
+    func set(_ key: String, for provider: SpeechProvider) {
+        let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        keys[provider] = key
+        Keychain.write(provider.rawValue, key)
+    }
+
+    private func save(_ name: String, _ value: String) { store.set(value, forKey: name) }
+}
+
+enum Keychain {
+    private static func query(_ account: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: "id.cryptoteknikal.dive", kSecAttrAccount: account]
+    }
+
+    static func read(_ account: String) -> String? {
+        var found: CFTypeRef?
+        let wanted = query(account).merging([kSecReturnData: true]) { $1 }
+        guard SecItemCopyMatching(wanted as CFDictionary, &found) == errSecSuccess, let data = found as? Data
+        else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func write(_ account: String, _ value: String) {
+        SecItemDelete(query(account) as CFDictionary)
+        guard !value.isEmpty else { return }
+        SecItemAdd(query(account).merging([kSecValueData: Data(value.utf8)]) { $1 } as CFDictionary, nil)
+    }
+}

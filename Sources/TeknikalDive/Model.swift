@@ -1,0 +1,229 @@
+import AVFoundation
+import AppKit
+import Combine
+import DiveCore
+import os
+
+@MainActor
+final class Model: ObservableObject {
+    private static let tap: TimeInterval = 0.35
+    private static let freshFor: TimeInterval = 20 * 60
+
+    @Published private(set) var line = ""
+    @Published private(set) var isProblem = false
+    @Published private(set) var question: String?
+    @Published private(set) var isBusy = false
+    @Published private(set) var isHolding = false
+    @Published private(set) var isListening = false
+    @Published private(set) var isHearing = false
+    @Published private(set) var level = 0.0
+    @Published private(set) var claude = ClaudeCode.Status.checking
+
+    let settings: Settings
+    let stage = Stage()
+    private let microphone = Microphone()
+    private lazy var mac = Mac(stage: stage)
+    private var listener: Listener!
+    private var dive: Dive?
+    private var session: ClaudeSession?
+    private var sessionModel = ""
+    private var lastUse = Date()
+    private var pressedAt: Date?
+    private let speech: OSAllocatedUnfairLock<SpeechOptions>
+    private var watching: AnyCancellable?
+
+    init(settings: Settings) {
+        self.settings = settings
+        let speech = OSAllocatedUnfairLock(initialState: settings.speech)
+        self.speech = speech
+        listener = Listener(
+            makeEar: { Speech.ear(speech.withLock { $0 }) },
+            onEvent: { [weak self] in await self?.heard($0) })
+        watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { _ in
+            let options = settings.speech
+            speech.withLock { $0 = options }
+        }
+        Task { [listener, microphone] in
+            var count = 0
+            for await frame in microphone.frames {
+                await listener?.hear(frame)
+                count += 1
+                if count % 4 == 0 { show(level: UtteranceDetector.level(frame)) }
+            }
+        }
+    }
+
+    func check() async {
+        claude = await ClaudeCode.status(await ClaudeCode.find(settings.claudePath))
+        if claude == .ready { await current()?.warmUp() }
+    }
+
+    func say(_ words: String) {
+        guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        stage.showBar()
+        tell(words)
+        Task {
+            await stage.giveKeysBack()
+            guard Permission.control.isGiven else { return tell(problem: "Allow Teknikal Dive to control your Mac first") }
+            guard await current() != nil else { return tell(problem: "Claude Code was not found on this Mac") }
+            await dive?.say(words)
+        }
+    }
+
+    func answer(_ yes: Bool) { Task { await dive?.answer(yes) } }
+    func stop() {
+        guard isBusy else { return }
+        tell("Stopped")
+        Task { await dive?.stop() }
+    }
+    func carryOn() { Task { await dive?.resume() } }
+    func hold() { if isBusy, question == nil { Task { await dive?.hold() } } }
+
+    func hide() {
+        if isListening { toggleListening() }
+        stop()
+        stage.hideBar()
+    }
+
+    func pressed() {
+        guard pressedAt == nil else { return }
+        pressedAt = Date()
+        stage.showBar()
+        Task {
+            guard await openMicrophone() else { return }
+            await listener.press()
+            if pressedAt == nil { await listener.release(send: false) }
+        }
+    }
+
+    func released() {
+        guard let since = pressedAt else { return }
+        pressedAt = nil
+        let isTap = Date().timeIntervalSince(since) < Model.tap
+        Task {
+            if !isTap { try? await Task.sleep(for: .milliseconds(150)) }
+            await listener.release(send: !isTap)
+            if isTap { toggleListening() } else { closeMicrophoneIfIdle() }
+        }
+    }
+
+    func toggleListening() {
+        isListening.toggle()
+        let wanted = isListening
+        if wanted { stage.showBar() }
+        Task {
+            if wanted, !(await openMicrophone()) {
+                isListening = false
+                return
+            }
+            await listener.open(wanted)
+            if !wanted {
+                isHearing = false
+                closeMicrophoneIfIdle()
+            }
+        }
+    }
+
+    func newSession() {
+        Task {
+            await dive?.stop()
+            await session?.end()
+            session = nil
+            dive = nil
+            tell("")
+            await current()?.warmUp()
+        }
+    }
+
+    private func current() async -> ClaudeSession? {
+        let isStale = Date().timeIntervalSince(lastUse) > Model.freshFor || sessionModel != settings.model
+        lastUse = Date()
+        if let session, !isStale || isBusy { return session }
+        guard let path = await ClaudeCode.find(settings.claudePath) else { return nil }
+        await session?.end()
+        let folder = FileManager.default.temporaryDirectory
+        let made = ClaudeSession(
+            options: .init(claude: path, model: settings.model), folder: folder,
+            act: { [weak self] arguments in
+                await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")
+            },
+            onEvent: { [weak self] event in
+                switch event {
+                case .finished(let text): await self?.dive?.finished(text)
+                case .failed(let text): await self?.dive?.failed(text)
+                }
+            })
+        session = made
+        sessionModel = settings.model
+        dive = Dive(mac: mac, brain: made) { event in
+            DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.show(event) } }
+        }
+        return made
+    }
+
+    private func show(_ event: DiveEvent) {
+        if case .asking(let text) = event { question = text } else { question = nil }
+        switch event {
+        case .ready:
+            isBusy = false
+            isHolding = false
+        case .working:
+            isBusy = true
+            isHolding = false
+        case .holding:
+            isHolding = true
+            tell("You have the Mac. Say what is next, or press play to go on.")
+        case .asking:
+            tell("")
+            stage.showBar()
+        case .doing(let text): tell(text)
+        case .said(let text): tell(text)
+        case .failed(let text): tell(problem: text)
+        }
+    }
+
+    private func heard(_ event: ListenerEvent) {
+        switch event {
+        case .hearing: isHearing = true
+        case .ended:
+            isHearing = false
+            Task { await dive?.lookEarly() }
+        case .nothing: isHearing = false
+        case .words(let words): say(words)
+        case .problem(let text): tell(problem: text)
+        }
+    }
+
+    private func openMicrophone() async -> Bool {
+        guard !settings.key(settings.provider).isEmpty else {
+            tell(problem: "Add a \(settings.provider.name) key in Settings first")
+            return false
+        }
+        guard await AVCaptureDevice.requestAccess(for: .audio) else {
+            tell(problem: "Allow the microphone for Teknikal Dive in System Settings")
+            return false
+        }
+        do { try microphone.start() } catch {
+            tell(problem: error.localizedDescription)
+            return false
+        }
+        return true
+    }
+
+    private func closeMicrophoneIfIdle() {
+        if !isListening, pressedAt == nil { microphone.stop() }
+    }
+
+    private func show(level decibels: Double) { level = min(max((decibels + 50) / 35, 0), 1) }
+
+    private func tell(_ text: String) {
+        line = text
+        isProblem = false
+    }
+
+    private func tell(problem text: String) {
+        stage.showBar()
+        line = text
+        isProblem = true
+    }
+}
