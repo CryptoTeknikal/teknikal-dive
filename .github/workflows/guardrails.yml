@@ -1,0 +1,7 @@
+name: guardrails
+on: pull_request
+jobs:
+  guard:
+    uses: farprima/guardrails/.github/workflows/guard.yml@main
+    with:
+      runs-on: '["ubuntu-latest"]'
