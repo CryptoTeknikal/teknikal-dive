@@ -30,6 +30,10 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 8. **Read easily.** Command + and Command - change the size of the bar and its text, while the bar or
    the settings window has the keys. The size is remembered.
 
+9. **Hear the reply.** With "Read replies aloud" on (off at first), ElevenLabs reads each reply, in a
+   voice from the user's own account. The mic is deaf meanwhile, so it never takes its own voice for a
+   request; the hotkey, new words or Esc twice cut it short.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.
@@ -66,7 +70,9 @@ Mock Mac tools on the server, warm session, effort low, two follow-up turns per 
 The first request of a session took 1.6 to 2.4 s to its first action. Haiku made the most mistakes.
 Speech, 6 s clip, three runs: Groq 0.26 to 0.32 s, ElevenLabs Scribe v3 (not live) 0.9 to 1.5 s.
 In the app's own code, one run on a 7 s clip, after the last word: ElevenLabs live 0.26 s, Groq 0.75 s,
-OpenAI 0.84 s. Listening left on adds the 0.7 s pause that ends a sentence; holding the key does not.
+OpenAI 0.84 s.
+Spoken reply, a 5 s Indonesian sentence, 27 Dec, whole sound here: `eleven_v4_turbo` 0.70 to 0.79 s once
+warm (1.6 s the first time), `eleven_flash_v2_5` 0.19 to 0.44 s but flatter. The app uses v4 Turbo. Listening left on adds the 0.7 s pause that ends a sentence; holding the key does not.
 
 ## Done when
 
@@ -83,7 +89,7 @@ OpenAI 0.84 s. Listening left on adds the 0.7 s pause that ends a sentence; hold
 ## Decided
 
 1. Name: Teknikal Dive.
-2. It answers in text, in the bar. It never speaks.
+2. It answers in text, in the bar. Reading the reply aloud is a choice, off at first (27 Dec 2026).
 3. Listening is a toggle first, holding is the other way, on the same hotkey.
 
 ## Plan

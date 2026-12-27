@@ -2,13 +2,16 @@ import DiveCore
 import SwiftUI
 
 struct SetupView: View {
-    static let size = NSSize(width: 480, height: 670)
+    static let size = NSSize(width: 480, height: 740)
 
     @ObservedObject var model: Model
     @ObservedObject var settings: Settings
     let isHotkeyFree: (KeyCombo) -> Bool
 
     @State private var key = ""
+    @State private var voiceKey = ""
+    @State private var voices: [Voice] = []
+    @State private var voiceProblem = ""
     @State private var given: [Permission: Bool] = [:]
     @State private var isRecording = false
     @State private var isTaken = false
@@ -49,6 +52,28 @@ struct SetupView: View {
                 TextField("Names to expect", text: $settings.words, prompt: Text("With commas between"))
             }
             Section {
+                Toggle("Read replies aloud", isOn: $settings.readsAloud)
+                if settings.readsAloud {
+                    if settings.provider != .elevenlabs {
+                        HStack {
+                            SecureField("ElevenLabs key", text: $voiceKey, prompt: Text("Paste your key"))
+                                .onChange(of: voiceKey) { settings.set(voiceKey, for: .elevenlabs) }
+                            Link("Get one", destination: SpeechProvider.elevenlabs.keyPage)
+                        }
+                    }
+                    HStack {
+                        Picker("Voice", selection: $settings.voice) {
+                            ForEach(offered) { Text($0.name).tag($0) }
+                        }
+                        Button("Try") { model.readAloud("Oke, sudah beres. All done.") }
+                    }
+                }
+            } footer: {
+                Text(voiceProblem.isEmpty ? "With ElevenLabs. While it talks it does not listen: tap the hotkey to cut in." : voiceProblem)
+                    .foregroundStyle(voiceProblem.isEmpty ? Color.secondary : .orange)
+            }
+            .task(id: settings.readsAloud ? settings.key(.elevenlabs) : "") { await findVoices() }
+            Section {
                 Toggle("Ask before it sends, deletes or pays", isOn: $settings.asksFirst)
             } footer: {
                 Text(settings.asksFirst ? "It waits for Allow or No." : "Off: it does everything at once. Move the mouse to hold it, Esc twice to stop it.")
@@ -68,8 +93,28 @@ struct SetupView: View {
         .frame(width: SetupView.size.width, height: SetupView.size.height)
         .onAppear(perform: refresh)
         .onReceive(clock) { _ in refresh() }
-        .onChange(of: settings.provider) { key = settings.key(settings.provider) }
-        .task { key = settings.key(settings.provider) }
+        .onChange(of: settings.provider, initial: true) {
+            key = settings.key(settings.provider)
+            voiceKey = settings.key(.elevenlabs)
+        }
+    }
+
+    private var offered: [Voice] {
+        voices.contains(settings.voice) ? voices : [settings.voice] + voices
+    }
+
+    private func findVoices() async {
+        voiceProblem = ""
+        let key = settings.key(.elevenlabs)
+        guard settings.readsAloud, !key.isEmpty else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        do {
+            voices = try await Voice.all(key: key)
+            if let same = voices.first(where: { $0.id == settings.voice.id }) { settings.voice = same }
+        } catch {
+            if !Task.isCancelled { voiceProblem = "No list of voices: \(error.localizedDescription)" }
+        }
     }
 
     private var claude: String {
