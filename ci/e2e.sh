@@ -124,7 +124,7 @@ grep -q "Caps Lock + J: leaves a mark" "$out/prompt.txt"
 [ -f /tmp/dive-e2e/hotkey-ran ]
 grep -q "Budi, likes tea" "$out/prompt.txt"
 grep -q "Budi likes jasmine, asked about teh" "$out/recall.txt"
-grep -q '"said": "bikin catatan, terus isi formnya".*"outcome": "stopped"' /tmp/dive-e2e/turns.jsonl
-grep -q '"said": "isi formnya terus kirim".*"outcome": "done"' /tmp/dive-e2e/turns.jsonl
+grep -q '"outcome": "stopped", "said": "bikin catatan, terus isi formnya"' /tmp/dive-e2e/turns.jsonl
+grep -q '"outcome": "done", "said": "isi formnya terus kirim"' /tmp/dive-e2e/turns.jsonl
 ! grep -q "TERKIRIM" "$out"/*.txt
 echo "End to end: passed"

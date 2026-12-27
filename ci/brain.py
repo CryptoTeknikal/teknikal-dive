@@ -27,7 +27,7 @@ class Brain(BaseHTTPRequestHandler):
         if self.path == "/api/brain/recall":
             return self.answer(200, f"[Notes] minum, 2026-12-27\nBudi likes jasmine, asked about {body['question']}")
         with open(TURNS, "a") as file:
-            file.writelines(json.dumps(turn) + "\n" for turn in body["turns"])
+            file.writelines(json.dumps(turn, sort_keys=True) + "\n" for turn in body["turns"])
         self.answer(200, "{}")
 
 
