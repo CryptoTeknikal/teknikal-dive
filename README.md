@@ -41,6 +41,10 @@ finds these by the name of the button, by where Return is pressed, and by Claude
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
 password fields.
 
+If you would rather watch than press Allow, turn off "Ask before it sends, deletes or pays" in
+Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,
+Esc twice still stops it, and password fields stay off limits.
+
 ## What goes where
 
 - **Your screen** goes to Claude, through Claude Code on your own account: the names and contents of

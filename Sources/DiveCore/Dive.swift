@@ -40,6 +40,7 @@ public actor Dive {
     private let askFirst = AskFirst()
     private let onEvent: @Sendable (DiveEvent) -> Void
     private let answerTime: Duration
+    private let asksFirst: @Sendable () async -> Bool
 
     private var phase = Phase.ready
     private var turn = 0
@@ -51,11 +52,13 @@ public actor Dive {
 
     public init(
         mac: MacControl, brain: Brain, answerTime: Duration = .seconds(120),
+        asksFirst: @escaping @Sendable () async -> Bool = { true },
         onEvent: @escaping @Sendable (DiveEvent) -> Void
     ) {
         self.mac = mac
         self.brain = brain
         self.answerTime = answerTime
+        self.asksFirst = asksFirst
         self.onEvent = onEvent
     }
 
@@ -175,8 +178,9 @@ public actor Dive {
         if step.writes, front.focused?.isSecure == true {
             return "That is a password field: the user has to type it."
         }
+        let reason = await asksFirst() ? askFirst.reason(for: step, target: target, front: front) : nil
         if turn != mine { return Dive.stopped }
-        if let reason = askFirst.reason(for: step, target: target, front: front) {
+        if let reason {
             let shown = step.ask == nil ? reason : "\(reason) (\(Narration.of(step, target)))"
             guard await askUser(shown) else {
                 return "The user said no to: \(reason). Do not try it another way."
@@ -216,8 +220,9 @@ public actor Dive {
         let mine = turn
         let screen = if let early { await early.value } else { await mac.look(picture: false) }
         early = nil
+        let note = await asksFirst() ? "" : "\n\n\(Dive.unasked)"
         guard turn == mine else { return }
-        await brain.send("\(words)\n\n\(screen.text)")
+        await brain.send("\(words)\n\n\(screen.text)\(note)")
     }
 
     private func enter(_ next: Phase) {
@@ -237,5 +242,9 @@ public actor Dive {
         waiting.forEach { $0.resume() }
     }
 
+    static let unasked = """
+        The user turned confirmations off: a step with ask runs at once, nobody is asked. Send, post, delete, pay \
+        or submit only what they asked for.
+        """
     static let stopped = "The user stopped this. Do nothing more."
 }

@@ -58,6 +58,19 @@ screencapture -x "$out/bigger.png"
 press -
 [ "$(size)" = 17 ]
 
+pkill -x TeknikalDive
+mkdir "$out/asked"
+mv "$out"/*.txt "$out"/*.jpg "$out/asked"
+defaults write id.cryptoteknikal.dive asksFirst -bool false
+open "$HOME/Applications/Teknikal Dive.app" --args --say "isi formnya terus kirim"
+for _ in $(seq 60); do
+  [ -f "$out/done.txt" ] && break
+  sleep 1
+done
+screencapture -x "$out/unasked.png"
+grep -q "TERKIRIM" "$out/sent.txt"
+out="$out/asked"
+
 grep -q "halo dari Teknikal Dive" "$out/textedit.txt"
 grep -q "baris dua 日本" "$out/textedit.txt"
 grep -q 'Budi' "$out/form.txt"

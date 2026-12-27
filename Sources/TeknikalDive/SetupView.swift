@@ -49,6 +49,12 @@ struct SetupView: View {
                 TextField("Names to expect", text: $settings.words, prompt: Text("With commas between"))
             }
             Section {
+                Toggle("Ask before it sends, deletes or pays", isOn: $settings.asksFirst)
+            } footer: {
+                Text(settings.asksFirst ? "It waits for Allow or No." : "Off: it does everything at once. Move the mouse to hold it, Esc twice to stop it.")
+                    .foregroundStyle(settings.asksFirst ? Color.secondary : .orange)
+            }
+            Section {
                 LabeledContent("Hotkey") {
                     Button(isRecording ? "Press the keys..." : settings.hotkey.symbols) { isRecording.toggle() }
                         .background(KeyCatcher(isOn: $isRecording, onKeys: use))
