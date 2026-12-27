@@ -11,10 +11,11 @@ final class Stage {
     private let bar: BarPanel
     private let ring: NSPanel
     private let ringView = RingView()
+    private var size = CGSize(width: 460, height: 80)
 
     init() {
         bar = BarPanel(
-            contentRect: NSRect(x: 0, y: 0, width: BarView.width, height: 80),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         ring = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         for panel in [bar, ring] {
@@ -37,9 +38,18 @@ final class Stage {
         bar.contentView = host
     }
 
-    func fit(_ height: CGFloat) {
-        guard height > 0, abs(bar.frame.height - height) > 0.5 else { return }
-        bar.setFrame(NSRect(origin: bar.frame.origin, size: CGSize(width: BarView.width, height: height)), display: true)
+    func fit(_ wanted: CGSize) {
+        guard wanted.height > 0 else { return }
+        size = wanted
+        var frame = bar.frame
+        let isWidthNew = abs(frame.width - size.width) > 0.5
+        guard isWidthNew || abs(frame.height - size.height) > 0.5 else { return }
+        frame.origin.x += (frame.width - size.width) / 2
+        frame.size = size
+        if isWidthNew, let screen = (bar.screen ?? NSScreen.main)?.visibleFrame {
+            frame.origin.x = max(screen.minX, min(frame.minX, screen.maxX - size.width))
+        }
+        bar.setFrame(frame, display: true)
     }
 
     func showBar() {
@@ -47,6 +57,7 @@ final class Stage {
         if let screen = NSScreen.main?.visibleFrame, !bar.setFrameUsingName("bar") {
             bar.setFrameOrigin(NSPoint(x: screen.midX - bar.frame.width / 2, y: screen.minY + 24))
         }
+        fit(size)
         bar.orderFrontRegardless()
     }
 

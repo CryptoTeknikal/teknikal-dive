@@ -34,6 +34,7 @@ The hotkey is Control Option D, from any app. You can change it in Settings.
 | Talk while it works | It changes course |
 | Move the mouse, or type somewhere else | It waits. Talk or press play to go on |
 | Esc twice | It stops |
+| Command + and Command - | Bigger and smaller text, after a click in the bar's text field or in Settings |
 
 Before it sends, posts, deletes, pays or submits, it asks. Press Allow or No, or say yes or no. It
 finds these by the name of the button, by where Return is pressed, and by Claude saying so itself. A

@@ -26,6 +26,9 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 7. **Ask first.** Before sending a message, posting, deleting, paying or submitting a form, it stops
    and shows Allow / No.
 
+8. **Read easily.** Command + and Command - change the size of the bar and its text, while the bar or
+   the settings window has the keys. The size is remembered.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.
