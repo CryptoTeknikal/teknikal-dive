@@ -9,7 +9,9 @@ final class Settings: ObservableObject {
         ("claude-sonnet-5-6", "Sonnet 5.6, fast"), ("claude-opus-5-6", "Opus 5.6, careful"),
         ("claude-haiku-5-5", "Haiku 5.5, fastest"),
     ]
-    static let languages = [("", "Any language"), ("id", "Indonesia"), ("en", "English"), ("ja", "日本語")]
+    static let languages = [
+        ("id,en", "Indonesia + English"), ("id", "Indonesia"), ("en", "English"), ("ja", "日本語"), ("any", "Any language"),
+    ]
     static let firstHotkey = KeyCombo("control+option+d")!
 
     @Published var provider: SpeechProvider { didSet { save("provider", provider.rawValue) } }
@@ -35,7 +37,8 @@ final class Settings: ObservableObject {
     init() {
         provider = store.string(forKey: "provider").flatMap(SpeechProvider.init) ?? .groq
         model = store.string(forKey: "model") ?? Settings.models[0].0
-        language = store.string(forKey: "language") ?? ""
+        let saved = store.string(forKey: "language") ?? ""
+        language = saved.isEmpty ? Settings.languages[0].0 : saved
         words = store.string(forKey: "words") ?? ""
         brain = store.string(forKey: "brain") ?? ""
         hotkey = store.string(forKey: "hotkey").flatMap(KeyCombo.init) ?? Settings.firstHotkey
@@ -51,10 +54,12 @@ final class Settings: ObservableObject {
 
     var claudePath: String? { store.string(forKey: "claude") }
 
+    var spoken: [String] { language == "any" ? [] : language.split(separator: ",").map(String.init) }
+
     var speech: SpeechOptions {
         let hints = words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         return SpeechOptions(
-            provider: provider, key: key(provider), language: language, words: hints.filter { !$0.isEmpty })
+            provider: provider, key: key(provider), languages: spoken, words: hints.filter { !$0.isEmpty })
     }
 
     func key(_ provider: SpeechProvider) -> String { keys[provider] ?? "" }

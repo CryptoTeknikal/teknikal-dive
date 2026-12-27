@@ -53,7 +53,7 @@ final class SpeechTests: XCTestCase {
 
     func testRequestsCarryTheKeyWordsAndSound() throws {
         for provider in SpeechProvider.allCases {
-            let options = SpeechOptions(provider: provider, key: "k-1", language: "id", words: ["TeknikalView"])
+            let options = SpeechOptions(provider: provider, key: "k-1", languages: ["id"], words: ["TeknikalView"])
             let request = Speech.request([1, 2, 3], options)
             let body = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
             let sent = request.value(forHTTPHeaderField: "Authorization") ?? request.value(forHTTPHeaderField: "xi-api-key")
@@ -61,6 +61,38 @@ final class SpeechTests: XCTestCase {
             XCTAssertTrue(body.contains("TeknikalView") && body.contains("\r\n\r\nid\r\n") && body.contains("RIFF"))
         }
         XCTAssertEqual(Speech.wav([1, 2, 3]).count, 50)
+    }
+
+    func testEachServiceIsToldEveryLanguage() throws {
+        func sent(_ provider: SpeechProvider, _ languages: [String]) throws -> String {
+            let request = Speech.request([1], SpeechOptions(provider: provider, key: "k", languages: languages))
+            return String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self)
+        }
+        let scribe = try sent(.elevenlabs, ["id", "en"])
+        XCTAssertTrue(scribe.contains("name=\"language_code\"\r\n\r\nid\r\n"))
+        XCTAssertTrue(scribe.contains("name=\"secondary_language_codes\"\r\n\r\nen\r\n"))
+        let openAI = try sent(.openai, ["id", "en"])
+        XCTAssertTrue(openAI.contains("name=\"languages[]\"\r\n\r\nid\r\n"))
+        XCTAssertTrue(openAI.contains("name=\"languages[]\"\r\n\r\nen\r\n"))
+        XCTAssertFalse(try sent(.groq, ["id", "en"]).contains("name=\"language\""))
+        for provider in SpeechProvider.allCases { XCTAssertFalse(try sent(provider, []).contains("name=\"language")) }
+
+        let live = LiveEar.request(SpeechOptions(provider: .elevenlabs, key: "k", languages: ["id", "en"])).url?.query ?? ""
+        XCTAssertTrue(live.contains("language_code=id") && live.contains("secondary_languages=en"), live)
+        let any = LiveEar.request(SpeechOptions(provider: .elevenlabs, key: "k")).url?.query ?? ""
+        XCTAssertFalse(any.contains("language"), any)
+    }
+
+    func testGroqIsAskedAgainOnlyForALanguageNotSpoken() {
+        func isForeign(_ heard: String) -> Bool { Speech.isForeign(Data(heard.utf8), to: ["id", "en"]) }
+        XCTAssertTrue(isForeign(#"{"language":"Japanese"}"#))
+        XCTAssertFalse(isForeign(#"{"language":"Indonesian"}"#))
+        XCTAssertFalse(isForeign(#"{"language":"english"}"#))
+        XCTAssertFalse(isForeign("{}"))
+        let sure = Data(#"{"segments":[{"avg_logprob":-0.2}]}"#.utf8)
+        let unsure = Data(#"{"segments":[{"avg_logprob":-0.8}]}"#.utf8)
+        XCTAssertGreaterThan(Speech.sureness(of: sure), Speech.sureness(of: unsure))
+        XCTAssertGreaterThan(Speech.sureness(of: unsure), Speech.sureness(of: Data("{}".utf8)))
     }
 
     func testSilenceHeardAsWordsIsNothing() throws {
@@ -92,7 +124,7 @@ final class SpeechTests: XCTestCase {
         print("utterances", names(frames + noise(1.5, 30), &detector))
         for (provider, name) in keys {
             guard let key = environment[name], !key.isEmpty else { continue }
-            let options = SpeechOptions(provider: provider, key: key)
+            let options = SpeechOptions(provider: provider, key: key, languages: ["id", "en"])
             let ear = Speech.ear(options)
             let pace = ContinuousClock().now
             for (index, frame) in frames.enumerated() {
