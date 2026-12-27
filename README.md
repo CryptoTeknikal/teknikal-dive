@@ -50,7 +50,8 @@ finds these by the name of the button, by where Return is pressed, and by Claude
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
 password fields.
 
-It answers in the bar. Turn on "Read replies aloud" in Settings to also hear it, in a voice you pick
+It answers in the bar. Turn on "Read replies and questions aloud" in Settings to also
+hear it, and what it asks before you press Allow or No, in a voice you pick
 from your ElevenLabs account. While it talks the mic does not listen, so it never hears itself: tap
 the hotkey to cut in.
 

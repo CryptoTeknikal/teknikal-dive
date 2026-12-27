@@ -37,6 +37,14 @@ public enum Narration {
         }
     }
 
+    public static func shown(_ question: String, _ detail: String?) -> String {
+        detail.map { "\(question) (\($0))" } ?? question
+    }
+
+    public static func question(_ text: String) -> String {
+        text.trimmingCharacters(in: CharacterSet(charactersIn: " .?!\n")) + "?"
+    }
+
     private static func short(_ text: String) -> String {
         let flat = text.replacingOccurrences(of: "\n", with: " ")
         return flat.count > 48 ? flat.prefix(48) + "..." : flat

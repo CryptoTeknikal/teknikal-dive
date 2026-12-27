@@ -116,6 +116,18 @@ final class DiveTests: XCTestCase {
         XCTAssertEqual(mac.steps.count, 1)
     }
 
+    func testAQuestionKeepsWhatItWillDoApart() async {
+        let dive = dive()
+        await dive.say("kirim ke Budi")
+        async let result = dive.act(steps([["do": "click", "element": 2, "ask": "Kirim pesan ke Budi"]]))
+        await log.wait(for: .asking("Kirim pesan ke Budi", detail: "Click Send"))
+        await dive.answer(false)
+        _ = await result
+        XCTAssertEqual(Narration.shown("Kirim pesan ke Budi", "Click Send"), "Kirim pesan ke Budi (Click Send)")
+        XCTAssertEqual(Narration.question("Kirim pesan ke Budi"), "Kirim pesan ke Budi?")
+        XCTAssertEqual(Narration.question("Kirim ke Budi? "), "Kirim ke Budi?")
+    }
+
     func testWithAskingOffEverythingRunsAtOnce() async {
         let dive = dive(asksFirst: false)
         await dive.say("kirim ke Budi")
