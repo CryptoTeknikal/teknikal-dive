@@ -33,6 +33,7 @@ The hotkey is Control Option D, from any app. You can change it in Settings.
 | Type in the bar | The same, without speaking |
 | Talk while it works | It changes course |
 | Move the mouse, or type somewhere else | It waits. Talk or press play to go on |
+| Drag the bar, from anywhere on it | It moves, and stays where you put it |
 | Esc twice | It stops, also when it is reading a reply aloud |
 | Command + and Command - | Bigger and smaller text, after a click in the bar's text field or in Settings |
 
