@@ -15,7 +15,7 @@ public struct CutIn: Sendable {
     private static let settling = Proof(loud: 18, of: 30)
     private static let fading = 14
     private static let certain = 5
-    private static let patience = 35
+    private static let patience = 50
     private static let mistakes = 3
     private static let kept = 90
     private static let quietest = -45.0

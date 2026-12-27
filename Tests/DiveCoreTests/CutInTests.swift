@@ -54,6 +54,13 @@ final class CutInTests: XCTestCase {
         XCTAssertGreaterThan(heard.filter { UtteranceDetector.level($0) < -45 }.count, 10)
     }
 
+    func testAShortWordAndABreathAreNotAnEcho() {
+        let all = verdicts(frames(2, 30) + frames(0.14, 2000) + frames(0.64, 30) + frames(0.5, 2000))
+        XCTAssertEqual(all.first?.1, .pause)
+        XCTAssertFalse(all.contains { $0.1 == .resume }, "The reply went on between two words")
+        guard case .stop = all.last?.1 else { return XCTFail("The words were not heard") }
+    }
+
     func testTalkingWhileItSettlesIsHeardFromTheFirstWord() throws {
         let (count, heard) = try XCTUnwrap(framesUntilHeard(frames(3, 2000), isSettled: false))
         XCTAssertLessThan(count, 40)
