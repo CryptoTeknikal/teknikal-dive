@@ -45,13 +45,18 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
     nearest screen and is where it was left after a restart. It grows up as text comes in, or down
     when there is no room above.
 
+12. **Know me.** Settings takes the address of the user's own brain, a site that keeps Markdown about
+    them, and signs in with Google in the browser. From then on every session starts with it. Farhan's is
+    agents.cryptoteknikal.id, written every night from his notes and what he asks his agents. Asked for
+    something an agent does, Dive opens that agent and types the prompt the way he would.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.
 - Live video to the model. Claude takes still images, so the app sends the screen after each batch
   of steps. This is the real gap to Skydive: poor for games, video and fast-moving screens.
 - App Store, notarization, auto update. Running shell commands or editing files directly.
-- Memory between sessions, scheduled tasks.
+- Memory of its own between sessions (it reads the brain, it does not write to it), scheduled tasks.
 
 ## Constraints
 

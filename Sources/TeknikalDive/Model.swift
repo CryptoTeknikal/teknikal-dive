@@ -21,6 +21,7 @@ final class Model: ObservableObject {
     @Published private(set) var claude = ClaudeCode.Status.checking
 
     let settings: Settings
+    let brain: BrainLink
     let stage = Stage()
     private let microphone = Microphone()
     private let speaker = Speaker()
@@ -36,6 +37,7 @@ final class Model: ObservableObject {
 
     init(settings: Settings) {
         self.settings = settings
+        brain = BrainLink(settings: settings)
         let speech = OSAllocatedUnfairLock(initialState: settings.speech)
         self.speech = speech
         listener = Listener(
@@ -58,6 +60,7 @@ final class Model: ObservableObject {
 
     func check() async {
         claude = await ClaudeCode.status(await ClaudeCode.find(settings.claudePath))
+        await brain.refresh()
         if claude == .ready { await current()?.warmUp() }
     }
 
@@ -148,10 +151,11 @@ final class Model: ObservableObject {
         lastUse = Date()
         if let session, !isStale || isBusy { return session }
         guard let path = await ClaudeCode.find(settings.claudePath) else { return nil }
+        brain.refreshIfOld()
         await session?.end()
         let folder = FileManager.default.temporaryDirectory
         let made = ClaudeSession(
-            options: .init(claude: path, model: settings.model, about: About.text(hotkeys: HotkeyFile.read())),
+            options: .init(claude: path, model: settings.model, about: About.text(hotkeys: HotkeyFile.read(), brain: brain.text)),
             folder: folder,
             act: { [weak self] arguments in
                 await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")

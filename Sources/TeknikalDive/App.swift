@@ -107,7 +107,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSetup() {
         if setup == nil {
-            let view = SetupView(model: model, settings: settings) { [weak self] combo in
+            let view = SetupView(model: model, settings: settings, brain: model.brain) { [weak self] combo in
                 guard let self, let hotkey = self.hotkey else { return false }
                 if hotkey.use(combo) { return true }
                 _ = hotkey.use(self.settings.hotkey)

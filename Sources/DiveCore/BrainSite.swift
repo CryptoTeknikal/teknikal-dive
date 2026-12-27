@@ -1,0 +1,73 @@
+import Foundation
+
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
+
+public struct BrainSite: Equatable, Sendable {
+    public static let scheme = "ctagents"
+    static let limit = 60_000
+
+    public enum Answer: Equatable, Sendable {
+        case known(String)
+        case nothingYet
+        case signedOut
+        case unreachable
+    }
+
+    public let address: URL
+
+    public init?(_ text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let given = URL(string: text.contains("://") ? text : "https://" + text),
+            let host = given.host, let scheme = given.scheme?.lowercased(),
+            scheme == "https" || (scheme == "http" && ["localhost", "127.0.0.1"].contains(host))
+        else { return nil }
+        var site = URLComponents()
+        site.scheme = scheme
+        site.host = host
+        site.port = given.port
+        guard let address = site.url else { return nil }
+        self.address = address
+    }
+
+    public func login(challenge: String) -> URL {
+        var login = URLComponents(url: page("auth/login"), resolvingAgainstBaseURL: false)
+        login?.queryItems = [URLQueryItem(name: "app", value: challenge)]
+        return login?.url ?? address
+    }
+
+    public static func code(in callback: URL) -> String? {
+        URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "code" }?.value
+    }
+
+    public func token(code: String, verifier: String) async throws -> String {
+        var request = URLRequest(url: page("auth/app-token"), timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["code": code, "verifier": verifier])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let token = json?["token"] as? String else {
+            throw DiveError("The sign-in did not go through. Try again.")
+        }
+        return token
+    }
+
+    public func ask(token: String) async -> Answer {
+        var request = URLRequest(url: page("api/brain"), timeoutInterval: 6)
+        request.httpShouldHandleCookies = false
+        request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
+        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return .unreachable }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200:
+            let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? .nothingYet : .known(String(text.prefix(BrainSite.limit)))
+        case 401, 403: return .signedOut
+        case 404: return .nothingYet
+        default: return .unreachable
+        }
+    }
+
+    private func page(_ path: String) -> URL { address.appendingPathComponent(path) }
+}

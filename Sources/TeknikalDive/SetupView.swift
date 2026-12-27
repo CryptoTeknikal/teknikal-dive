@@ -2,10 +2,11 @@ import DiveCore
 import SwiftUI
 
 struct SetupView: View {
-    static let size = NSSize(width: 480, height: 770)
+    static let size = NSSize(width: 480, height: 800)
 
     @ObservedObject var model: Model
     @ObservedObject var settings: Settings
+    @ObservedObject var brain: BrainLink
     let isHotkeyFree: (KeyCombo) -> Bool
 
     @State private var key = ""
@@ -40,6 +41,25 @@ struct SetupView: View {
             }
             Section("What it knows") {
                 row(isDone: hotkeys > 0, title: "Your hotkeys", detail: knownHotkeys) {}
+                TextField("Brain", text: $settings.brain, prompt: Text("Its address, if you have one"))
+                    .onSubmit { Task { await brain.refresh() } }
+                if BrainSite(settings.brain) != nil {
+                    row(isDone: brain.status == .known, title: "Your brain", detail: knownBrain) {
+                        if brain.status == .known || brain.status == .nothingYet {
+                            Button("Sign out") {
+                                brain.disconnect()
+                                model.newSession()
+                            }
+                        } else if brain.status != .checking {
+                            Button("Sign in with Google") {
+                                Task {
+                                    await brain.connect()
+                                    model.newSession()
+                                }
+                            }
+                        }
+                    }
+                }
             }
             Section("Speech") {
                 Picker("Service", selection: $settings.provider) {
@@ -128,6 +148,17 @@ struct SetupView: View {
         case .missing: return "Not found on this Mac"
         case .signedOut: return "Not signed in: run claude in Terminal once"
         case .ready: return "Signed in, uses your own plan"
+        }
+    }
+
+    private var knownBrain: String {
+        switch brain.status {
+        case .off, .signedOut: return "Not signed in"
+        case .checking: return "Checking..."
+        case .known: return "Connected: it knows you from the first word"
+        case .nothingYet: return "Signed in, but there is nothing in it yet"
+        case .unreachable: return "Could not reach it"
+        case .failed(let problem): return problem
         }
     }
 

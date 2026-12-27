@@ -26,6 +26,7 @@ final class Settings: ObservableObject {
         }
     }
     @Published var textSize: Double { didSet { store.set(textSize, forKey: "textSize") } }
+    @Published var brain: String { didSet { save("brain", brain) } }
     @Published private var keys: [SpeechProvider: String] = [:]
 
     private let store = UserDefaults.standard
@@ -35,6 +36,7 @@ final class Settings: ObservableObject {
         model = store.string(forKey: "model") ?? Settings.models[0].0
         language = store.string(forKey: "language") ?? ""
         words = store.string(forKey: "words") ?? ""
+        brain = store.string(forKey: "brain") ?? ""
         hotkey = store.string(forKey: "hotkey").flatMap(KeyCombo.init) ?? Settings.firstHotkey
         asksFirst = store.object(forKey: "asksFirst") as? Bool ?? true
         readsAloud = store.bool(forKey: "readsAloud")
