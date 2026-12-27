@@ -112,6 +112,18 @@ done
 screencapture -x "$out/unasked.png"
 [ "$(place)" = "$kept" ]
 [ "$(drag "5 29" 0 0)" = "0 0" ]
+setting() { defaults read id.cryptoteknikal.dive "$1"; }
+[ "$(setting asksFirst) $(setting readsAloud)" = "0 1" ]
+drag "-117 35" 0 0
+[ "$(setting asksFirst)" = 1 ]
+drag "-117 35" 0 0
+[ "$(setting asksFirst)" = 0 ]
+drag "-73 35" 0 0
+[ "$(setting readsAloud)" = 0 ]
+screencapture -x "$out/switches-off.png"
+drag "-73 35" 0 0
+[ "$(setting readsAloud)" = 0 ]
+screencapture -x "$out/no-voice-key.png"
 [ "$(drag "-29 35" 0 0)" = "gone" ]
 grep -q "TERKIRIM" "$out/sent.txt"
 

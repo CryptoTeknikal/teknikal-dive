@@ -22,6 +22,7 @@ final class Stage {
         bar.hidesOnDeactivate = false
         bar.isReleasedWhenClosed = false
         bar.becomesKeyOnlyIfNeeded = true
+        bar.allowsToolTipsWhenApplicationIsInactive = true
         bar.onDrag = { [weak self] in self?.drag($0) }
         bar.onDrop = { [weak self] in self?.drop() }
         NotificationCenter.default.addObserver(

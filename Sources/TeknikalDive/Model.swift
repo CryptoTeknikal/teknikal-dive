@@ -47,9 +47,10 @@ final class Model: ObservableObject {
             onEvent: { [weak self] in await self?.heard($0) })
         assistant = AssistantLink(brain: brain, settings: settings, model: self)
         speaker.onChange = { [weak self] in self?.isSpeaking = $0 }
-        watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { _ in
+        watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { [speaker] _ in
             let options = settings.speech
             speech.withLock { $0 = options }
+            if !settings.readsAloud { speaker.stop() }
         }
         Task { [listener, microphone, speaker] in
             var count = 0
@@ -233,6 +234,13 @@ final class Model: ObservableObject {
         case .reported(let text): tell(text)
         case .failed(let text): tell(problem: text)
         }
+    }
+
+    func toggleReadingAloud() {
+        guard settings.readsAloud || !settings.key(.elevenlabs).isEmpty else {
+            return tell(problem: "Add an ElevenLabs key in Settings to hear replies")
+        }
+        settings.readsAloud.toggle()
     }
 
     func readAloud(_ text: String) {

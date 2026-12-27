@@ -35,6 +35,8 @@ struct BarView: View {
                     .onSubmit(send)
                 if model.isHolding { small("Continue", "play.fill") { model.carryOn() } }
                 if model.isBusy || model.isSpeaking { small("Stop (Esc twice)", "stop.fill") { model.stop() } }
+                askFirstSwitch
+                voiceSwitch
                 small("Hide", "xmark") { model.hide() }
             }
         }
@@ -81,6 +83,20 @@ struct BarView: View {
         .accessibilityLabel(model.isListening ? "Stop listening" : "Start listening")
     }
 
+    private var askFirstSwitch: some View {
+        small(
+            settings.asksFirst ? "Stop asking before it sends, deletes or pays" : "Ask before it sends, deletes or pays",
+            settings.asksFirst ? "hand.raised.fill" : "hand.raised.slash.fill", isOn: settings.asksFirst
+        ) { settings.asksFirst.toggle() }
+    }
+
+    private var voiceSwitch: some View {
+        small(
+            settings.readsAloud ? "Stop reading replies aloud" : "Read replies aloud",
+            settings.readsAloud ? "speaker.wave.2.fill" : "speaker.slash.fill", isOn: settings.readsAloud
+        ) { model.toggleReadingAloud() }
+    }
+
     private func asking(_ question: String) -> some View {
         HStack(spacing: 8) {
             Text(question)
@@ -95,13 +111,15 @@ struct BarView: View {
         .padding(.horizontal, 4)
     }
 
-    private func small(_ name: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+    private func small(
+        _ name: String, _ icon: String, isOn: Bool = false, _ action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 11 * scale, weight: .bold))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.white.opacity(isOn ? 1 : 0.8))
                 .frame(width: 26 * scale, height: 26 * scale)
-                .background(.white.opacity(0.1), in: Circle())
+                .background(isOn ? Brand.blue : .white.opacity(0.1), in: Circle())
         }
         .buttonStyle(.plain)
         .help(name)
