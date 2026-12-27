@@ -191,7 +191,8 @@ final class Model: ObservableObject {
 
     private func show(_ event: DiveEvent) {
         stage.pointer.follow(event, textSize: settings.textSize)
-        if case .asking(let text) = event { question = text } else { question = nil }
+        if question != nil { speaker.stop() }
+        question = nil
         switch event {
         case .ready:
             isBusy = false
@@ -202,9 +203,11 @@ final class Model: ObservableObject {
         case .holding:
             isHolding = true
             tell("You have the Mac. Say what is next, or press play to go on.")
-        case .asking:
+        case .asking(let text, let detail):
+            question = Narration.shown(text, detail)
             tell("")
             stage.showBar()
+            if settings.readsAloud { readAloud(Narration.question(text)) }
         case .doing(let text): tell(text)
         case .thinking: break
         case .said(let text):

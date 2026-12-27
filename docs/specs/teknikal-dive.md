@@ -32,7 +32,8 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 8. **Read easily.** Command + and Command - change the size of the bar and its text, while the bar or
    the settings window has the keys. The size is remembered.
 
-9. **Hear the reply.** With "Read replies aloud" on (off at first), ElevenLabs reads each reply, in a
+9. **Hear the reply.** With "Read replies and questions aloud" on (off at first), ElevenLabs reads each
+   reply, and each question that waits for Allow or No until it is answered, in a
    voice from the user's own account. The mic is deaf meanwhile, so it never takes its own voice for a
    request; the hotkey, new words or Esc twice cut it short.
 

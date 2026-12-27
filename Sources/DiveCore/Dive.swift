@@ -27,7 +27,7 @@ public enum DiveEvent: Equatable, Sendable {
     case ready
     case working
     case holding
-    case asking(String)
+    case asking(String, detail: String? = nil)
     case doing(String)
     case thinking
     case said(String)
@@ -193,10 +193,11 @@ public actor Dive {
         let reason = await asksFirst() ? askFirst.reason(for: step, target: target, front: front) : nil
         if turn != mine { return Dive.stopped }
         if let reason {
-            let shown = step.ask == nil ? reason : "\(reason) (\(Narration.of(step, target)))"
+            let detail = step.ask == nil ? nil : Narration.of(step, target)
             if step.isPointed { await mac.pointOut(step) }
             if turn != mine { return Dive.stopped }
-            let isAllowed = await askUser(shown)
+            let isAllowed = await askUser(reason, detail)
+            let shown = Narration.shown(reason, detail)
             record?.did.append("Asked \"\(shown)\", the user said \(isAllowed ? "yes" : "no")")
             guard isAllowed else {
                 return "The user said no to: \(reason). Do not try it another way."
@@ -216,9 +217,9 @@ public actor Dive {
         }
     }
 
-    private func askUser(_ reason: String) async -> Bool {
+    private func askUser(_ reason: String, _ detail: String?) async -> Bool {
         phase = .asking
-        onEvent(.asking(reason))
+        onEvent(.asking(reason, detail: detail))
         let mine = turn
         let timer = Task { [answerTime] in
             try await Task.sleep(for: answerTime)

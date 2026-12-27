@@ -77,7 +77,7 @@ struct SetupView: View {
                 TextField("Names to expect", text: $settings.words, prompt: Text("With commas between"))
             }
             Section {
-                Toggle("Read replies aloud", isOn: $settings.readsAloud)
+                Toggle("Read replies and questions aloud", isOn: $settings.readsAloud)
                 if settings.readsAloud {
                     if settings.provider != .elevenlabs {
                         HStack {
