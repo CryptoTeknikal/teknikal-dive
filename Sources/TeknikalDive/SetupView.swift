@@ -100,7 +100,7 @@ struct SetupView: View {
                     }
                 }
             } footer: {
-                Text(voiceProblem.isEmpty ? "With ElevenLabs. While it talks it does not listen: tap the hotkey to cut in." : voiceProblem)
+                Text(voiceProblem.isEmpty ? "With ElevenLabs. While it listens, just talk and it goes quiet." : voiceProblem)
                     .foregroundStyle(voiceProblem.isEmpty ? Color.secondary : .orange)
             }
             .task(id: settings.readsAloud ? settings.key(.elevenlabs) : "") { await findVoices() }

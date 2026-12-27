@@ -8,6 +8,7 @@ import os
 final class Model: ObservableObject {
     private static let tap: TimeInterval = 0.35
     private static let freshFor: TimeInterval = 20 * 60
+    private static let conversation: TimeInterval = 20
 
     @Published private(set) var line = ""
     @Published private(set) var isProblem = false
@@ -34,6 +35,7 @@ final class Model: ObservableObject {
     private var sessionKnows = false
     private var lastUse = Date()
     private var pressedAt: Date?
+    private var lastTalk = Date()
     private let speech: OSAllocatedUnfairLock<SpeechOptions>
     private var watching: AnyCancellable?
 
@@ -47,6 +49,7 @@ final class Model: ObservableObject {
             onEvent: { [weak self] in await self?.heard($0) })
         assistant = AssistantLink(brain: brain, settings: settings, model: self)
         speaker.onChange = { [weak self] in self?.isSpeaking = $0 }
+        speaker.onLeak = { [weak self] in self?.hangUpCanceller() }
         watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { [speaker] _ in
             let options = settings.speech
             speech.withLock { $0 = options }
@@ -55,9 +58,10 @@ final class Model: ObservableObject {
         Task { [listener, microphone, speaker] in
             var count = 0
             for await frame in microphone.frames {
-                if !speaker.isSounding { await listener?.hear(frame) }
+                for heard in speaker.isSounding ? speaker.interrupted(by: frame) : [frame] { await listener?.hear(heard) }
                 count += 1
                 if count % 4 == 0 { show(level: UtteranceDetector.level(frame)) }
+                if count % 50 == 0 { restWhenQuiet() }
             }
         }
     }
@@ -218,6 +222,7 @@ final class Model: ObservableObject {
         case .working:
             isBusy = true
             isHolding = false
+            if settings.readsAloud, isListening { Task { await microphone.cancelEcho() } }
         case .holding:
             isHolding = true
             tell("You have the Mac. Say what is next, or press play to go on.")
@@ -225,7 +230,7 @@ final class Model: ObservableObject {
             question = Narration.shown(text, detail)
             tell("")
             stage.showBar()
-            if settings.readsAloud { readAloud(Narration.question(text)) }
+            if settings.readsAloud { readAloud(Narration.question(text), canCutIn: false) }
         case .doing(let text): tell(text)
         case .thinking: break
         case .said(let text):
@@ -243,19 +248,32 @@ final class Model: ObservableObject {
         settings.readsAloud.toggle()
     }
 
-    func readAloud(_ text: String) {
+    func readAloud(_ text: String, canCutIn: Bool = true) {
         Task {
             do {
                 let key = settings.key(.elevenlabs)
                 guard !key.isEmpty else { throw DiveError("add an ElevenLabs key in Settings") }
                 let (voice, language) = (settings.voice, settings.spoken.count == 1 ? settings.spoken[0] : "")
+                let echoFree = isListening ? Task { await microphone.cancelEcho() } : nil
                 try await speaker.say(
-                    { try await voice.sound(of: text, key: key, language: language) },
+                    { try await voice.sound(of: text, key: key, language: language) }, through: echoFree, canCutIn: canCutIn,
                     unless: { isHearing || pressedAt != nil })
             } catch {
                 let problem = "Not read aloud: \(error.localizedDescription)"
                 tell(problem: line == text ? "\(text)\n\(problem)" : problem)
             }
+        }
+    }
+
+    private func restWhenQuiet() {
+        if isBusy || isHearing || isSpeaking { lastTalk = Date() }
+        guard microphone.isCancellingEcho, Date().timeIntervalSince(lastTalk) > Model.conversation else { return }
+        hangUpCanceller()
+    }
+
+    private func hangUpCanceller() {
+        Task {
+            do { try await microphone.rest() } catch { tell(problem: error.localizedDescription) }
         }
     }
 
@@ -280,7 +298,7 @@ final class Model: ObservableObject {
             tell(problem: "Allow the microphone for Teknikal Dive in System Settings")
             return false
         }
-        do { try microphone.start() } catch {
+        do { try await microphone.start() } catch {
             tell(problem: error.localizedDescription)
             return false
         }

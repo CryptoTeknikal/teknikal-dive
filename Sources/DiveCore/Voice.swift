@@ -6,6 +6,7 @@ import Foundation
 
 public struct Voice: Hashable, Identifiable, Sendable {
     public static let first = Voice(id: "cjVigY5qzO86Huf0OWal", name: "Eric - Smooth, Trustworthy")
+    public static let sampleRate = 24000
 
     public var id: String
     public var name: String
@@ -15,8 +16,8 @@ public struct Voice: Hashable, Identifiable, Sendable {
         self.name = name
     }
 
-    public func sound(of text: String, key: String, language: String = "") async throws -> Data {
-        try await Voice.fetch(request(text, key, language))
+    public func sound(of text: String, key: String, language: String = "") async throws -> [Int16] {
+        Speech.samples(from: try await Voice.fetch(request(text, key, language)))
     }
 
     public static func all(key: String) async throws -> [Voice] {
@@ -26,7 +27,7 @@ public struct Voice: Hashable, Identifiable, Sendable {
     func request(_ text: String, _ key: String, _ language: String) throws -> URLRequest {
         var body = ["text": text, "model_id": "eleven_v4_turbo"]
         if !language.isEmpty { body["language_code"] = language }
-        var request = Voice.ask("/v1/text-to-speech/\(id)/stream?output_format=mp3_44100_64", key)
+        var request = Voice.ask("/v1/text-to-speech/\(id)/stream?output_format=pcm_\(Voice.sampleRate)", key)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
