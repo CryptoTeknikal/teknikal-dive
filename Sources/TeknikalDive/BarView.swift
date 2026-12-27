@@ -34,7 +34,7 @@ struct BarView: View {
                     .focused($isTyping)
                     .onSubmit(send)
                 if model.isHolding { small("Continue", "play.fill") { model.carryOn() } }
-                if model.isBusy { small("Stop (Esc twice)", "stop.fill") { model.stop() } }
+                if model.isBusy || model.isSpeaking { small("Stop (Esc twice)", "stop.fill") { model.stop() } }
                 small("Hide", "xmark") { model.hide() }
             }
         }

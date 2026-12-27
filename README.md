@@ -33,13 +33,17 @@ The hotkey is Control Option D, from any app. You can change it in Settings.
 | Type in the bar | The same, without speaking |
 | Talk while it works | It changes course |
 | Move the mouse, or type somewhere else | It waits. Talk or press play to go on |
-| Esc twice | It stops |
+| Esc twice | It stops, also when it is reading a reply aloud |
 | Command + and Command - | Bigger and smaller text, after a click in the bar's text field or in Settings |
 
 Before it sends, posts, deletes, pays or submits, it asks. Press Allow or No, or say yes or no. It
 finds these by the name of the button, by where Return is pressed, and by Claude saying so itself. A
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
 password fields.
+
+It answers in the bar. Turn on "Read replies aloud" in Settings to also hear it, in a voice you pick
+from your ElevenLabs account. While it talks the mic does not listen, so it never hears itself: tap
+the hotkey to cut in.
 
 If you would rather watch than press Allow, turn off "Ask before it sends, deletes or pays" in
 Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,
@@ -52,6 +56,7 @@ Esc twice still stops it, and password fields stay off limits.
   have a request running.
 - **Your voice** goes to the speech service you chose, only when it hears someone talking and the mic
   is on.
+- **Its replies** go to ElevenLabs when you have them read aloud. That uses your ElevenLabs credits.
 - **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.
 
 It counts against your Claude plan's limits. Claude sees still pictures, not live video, so games and

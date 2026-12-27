@@ -6,7 +6,10 @@ var targets: [Target] = [
     .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore"]),
 ]
 #if os(macOS)
-    targets.append(.executableTarget(name: "TeknikalDive", dependencies: ["DiveCore"]))
+    targets += [
+        .executableTarget(name: "TeknikalDive", dependencies: ["DiveCore"]),
+        .testTarget(name: "TeknikalDiveTests", dependencies: ["TeknikalDive", "DiveCore"]),
+    ]
 #endif
 
 let package = Package(name: "TeknikalDive", platforms: [.macOS(.v14)], targets: targets)

@@ -16,12 +16,14 @@ final class Model: ObservableObject {
     @Published private(set) var isHolding = false
     @Published private(set) var isListening = false
     @Published private(set) var isHearing = false
+    @Published private(set) var isSpeaking = false
     @Published private(set) var level = 0.0
     @Published private(set) var claude = ClaudeCode.Status.checking
 
     let settings: Settings
     let stage = Stage()
     private let microphone = Microphone()
+    private let speaker = Speaker()
     private lazy var mac = Mac(stage: stage)
     private var listener: Listener!
     private var dive: Dive?
@@ -39,14 +41,15 @@ final class Model: ObservableObject {
         listener = Listener(
             makeEar: { Speech.ear(speech.withLock { $0 }) },
             onEvent: { [weak self] in await self?.heard($0) })
+        speaker.onChange = { [weak self] in self?.isSpeaking = $0 }
         watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { _ in
             let options = settings.speech
             speech.withLock { $0 = options }
         }
-        Task { [listener, microphone] in
+        Task { [listener, microphone, speaker] in
             var count = 0
             for await frame in microphone.frames {
-                await listener?.hear(frame)
+                if !speaker.isSounding { await listener?.hear(frame) }
                 count += 1
                 if count % 4 == 0 { show(level: UtteranceDetector.level(frame)) }
             }
@@ -60,6 +63,7 @@ final class Model: ObservableObject {
 
     func say(_ words: String) {
         guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        speaker.stop()
         stage.showBar()
         tell(words)
         Task {
@@ -72,6 +76,7 @@ final class Model: ObservableObject {
 
     func answer(_ yes: Bool) { Task { await dive?.answer(yes) } }
     func stop() {
+        speaker.stop()
         guard isBusy else { return }
         tell("Stopped")
         Task { await dive?.stop() }
@@ -88,6 +93,7 @@ final class Model: ObservableObject {
     func pressed() {
         guard pressedAt == nil else { return }
         pressedAt = Date()
+        speaker.stop()
         stage.showBar()
         Task {
             guard await openMicrophone() else { return }
@@ -108,6 +114,7 @@ final class Model: ObservableObject {
     }
 
     func toggleListening() {
+        speaker.stop()
         isListening.toggle()
         let wanted = isListening
         if wanted { stage.showBar() }
@@ -125,6 +132,7 @@ final class Model: ObservableObject {
     }
 
     func newSession() {
+        speaker.stop()
         Task {
             await dive?.stop()
             await session?.end()
@@ -177,8 +185,26 @@ final class Model: ObservableObject {
             tell("")
             stage.showBar()
         case .doing(let text): tell(text)
-        case .said(let text): tell(text)
+        case .said(let text):
+            tell(text)
+            if settings.readsAloud { readAloud(text) }
         case .failed(let text): tell(problem: text)
+        }
+    }
+
+    func readAloud(_ text: String) {
+        Task {
+            do {
+                let key = settings.key(.elevenlabs)
+                guard !key.isEmpty else { throw DiveError("add an ElevenLabs key in Settings") }
+                let (voice, language) = (settings.voice, settings.language)
+                try await speaker.say(
+                    { try await voice.sound(of: text, key: key, language: language) },
+                    unless: { isHearing || pressedAt != nil })
+            } catch {
+                let problem = "Not read aloud: \(error.localizedDescription)"
+                tell(problem: line == text ? "\(text)\n\(problem)" : problem)
+            }
         }
     }
 

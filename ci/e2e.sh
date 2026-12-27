@@ -21,6 +21,7 @@ server='import http.server as h, socketserver as s; s.TCPServer(("127.0.0.1", 81
 (cd ci && python3 -c "$server" >/dev/null 2>&1 &)
 
 swift test
+defaults write id.cryptoteknikal.dive readsAloud -bool true
 ./build.sh
 sleep 4
 screencapture -x "$out/setup.png"
