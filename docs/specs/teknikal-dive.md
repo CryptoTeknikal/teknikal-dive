@@ -61,6 +61,12 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
     there, into the same memory F - Assistant uses. Talk not meant for Dive ("-") is never kept. A switch
     in Settings turns it off.
 
+15. **Work for my assistant.** With "Let your assistant ask it" on (off at first), F - Assistant sends Dive
+    what Claude in Chrome cannot reach, over the brain's site, and gets the steps, the questions and the answer
+    back. It starts once the user has left the Mac alone for 3 seconds, one ask at a time, each handed out once.
+    Asking before it sends, deletes or pays is always on here, since the user may not be watching: the user
+    answers on the Mac, or the assistant with the number of that question. These asks are not learned from.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.

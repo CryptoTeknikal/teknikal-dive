@@ -73,7 +73,25 @@ switch "Learn from what you ask it" turns that off. The site needs these pages:
 | `POST /auth/app-token` | Takes `{"code", "verifier"}`, answers `{"token"}` |
 | `GET /api/brain` | With the cookie `aw_session=<token>`, answers the notes as Markdown |
 | `POST /api/brain/recall` | Takes `{"question"}`, answers the pieces of your notes that fit, as text |
+| `GET /api/brain/asks` | Answers `{"orders": [...]}` as soon as there is one, or an empty list after 25 seconds. For the assistant, below |
+| `POST /api/brain/asks/<id>` | Takes `{"state", "text", "question", "did"}`: how an ask is going |
 | `POST /api/brain/turns` | Takes `{"turns": [{"id", "at", "app", "said", "did", "answer", "outcome"}]}`, one per request. 200 when kept |
+
+### Your assistant
+
+When an assistant of yours runs next to that site, it can have Dive do things on this Mac: turn on "Let your
+assistant ask it" in Settings, off at first. Dive then keeps a line open to your site and takes one ask at a
+time. The bar shows what was asked, and the steps and the answer go back.
+
+- It waits until you leave the mouse and keyboard alone for 3 seconds, and gives up after 2 minutes.
+- Before it sends, posts, deletes, pays or submits, it always asks, also when "Ask before it sends, deletes or
+  pays" is off. You can press Allow or No, or your assistant answers for you. After 10 minutes it is a no.
+- Moving the mouse still holds it and Esc twice still stops it. It never types into password fields.
+- A locked Mac takes no asks.
+
+An order is `{"id", "do": "ask", "from", "said"}`, `{"id", "do": "answer", "question", "yes"}` or
+`{"id", "do": "stop"}`. An answer counts only for the question with that number. The states are `working`,
+`holding`, `asking`, and at the end `done`, `failed`, `stopped` or `refused`.
 
 ## What goes where
 
@@ -88,6 +106,8 @@ switch "Learn from what you ask it" turns that off. The site needs these pages:
 - **What you ask it** goes to that same site when you are signed in and "Learn from what you ask it" is
   on: your words, the app in front, the steps it took and its answer. Not the screen, not a picture.
   What it could not send yet waits in `~/Library/Application Support/Teknikal Dive`.
+- **What your assistant asks** comes from that site too, when you let it. The steps, questions and answer go
+  back there. Not the screen, not a picture.
 - **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.
 
 It counts against your Claude plan's limits. Claude sees still pictures, not live video, so games and

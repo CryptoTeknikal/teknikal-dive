@@ -118,7 +118,7 @@ final class ClaudeSessionTests: XCTestCase {
                 case .failed(let text): await link.dive?.failed(text)
                 }
             })
-        let dive = Dive(mac: mac, brain: session, answerTime: .milliseconds(200)) { log.add($0) }
+        let dive = Dive(mac: mac, brain: session, answerTime: .milliseconds(200), askerTime: .milliseconds(200)) { log.add($0) }
         await link.set(dive)
         return (dive, session)
     }
