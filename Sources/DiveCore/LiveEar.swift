@@ -24,7 +24,8 @@ public actor LiveEar: Ear {
             URLQueryItem(name: "audio_format", value: "pcm_16000"),
             URLQueryItem(name: "commit_strategy", value: "manual"),
         ]
-        if !options.language.isEmpty { query.append(URLQueryItem(name: "language_code", value: options.language)) }
+        query += options.languages.prefix(1).map { URLQueryItem(name: "language_code", value: $0) }
+        query += options.languages.dropFirst().map { URLQueryItem(name: "secondary_languages", value: $0) }
         query += options.words.map { URLQueryItem(name: "keyterms", value: $0) }
         url.queryItems = query
         var request = URLRequest(url: url.url!, timeoutInterval: 10)

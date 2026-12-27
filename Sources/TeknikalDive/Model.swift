@@ -219,7 +219,7 @@ final class Model: ObservableObject {
             do {
                 let key = settings.key(.elevenlabs)
                 guard !key.isEmpty else { throw DiveError("add an ElevenLabs key in Settings") }
-                let (voice, language) = (settings.voice, settings.language)
+                let (voice, language) = (settings.voice, settings.spoken.count == 1 ? settings.spoken[0] : "")
                 try await speaker.say(
                     { try await voice.sound(of: text, key: key, language: language) },
                     unless: { isHearing || pressedAt != nil })
