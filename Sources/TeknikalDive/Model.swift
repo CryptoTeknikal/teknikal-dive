@@ -171,6 +171,7 @@ final class Model: ObservableObject {
     }
 
     private func show(_ event: DiveEvent) {
+        stage.pointer.follow(event, textSize: settings.textSize)
         if case .asking(let text) = event { question = text } else { question = nil }
         switch event {
         case .ready:
@@ -186,6 +187,7 @@ final class Model: ObservableObject {
             tell("")
             stage.showBar()
         case .doing(let text): tell(text)
+        case .thinking: break
         case .said(let text):
             tell(text)
             if settings.readsAloud { readAloud(text) }

@@ -3,6 +3,7 @@ import Foundation
 public protocol MacControl: Sendable {
     func front() async -> Front
     func target(of step: Step) async -> Target?
+    func pointOut(_ step: Step) async
     func perform(_ step: Step) async throws
     func look(picture: Bool) async -> ScreenState
 }
@@ -28,6 +29,7 @@ public enum DiveEvent: Equatable, Sendable {
     case holding
     case asking(String)
     case doing(String)
+    case thinking
     case said(String)
     case failed(String)
 }
@@ -165,6 +167,7 @@ public actor Dive {
             notes.append("The user just said: \"\(unheard.joined(separator: " "))\". Follow that from here.")
             unheard = []
         }
+        if phase == .working { onEvent(.thinking) }
         return ToolResult(text: (notes + [screen.text]).joined(separator: "\n"), picture: screen.picture)
     }
 
@@ -183,6 +186,8 @@ public actor Dive {
         if turn != mine { return Dive.stopped }
         if let reason {
             let shown = step.ask == nil ? reason : "\(reason) (\(Narration.of(step, target)))"
+            if step.isPointed { await mac.pointOut(step) }
+            if turn != mine { return Dive.stopped }
             guard await askUser(shown) else {
                 return "The user said no to: \(reason). Do not try it another way."
             }

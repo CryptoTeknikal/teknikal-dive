@@ -14,6 +14,13 @@ struct Hands {
         event.cgEvent?.getIntegerValueField(.eventSourceUserData) == mark
     }
 
+    static var cursor: CGPoint { CGEvent(source: nil)?.location ?? .zero }
+
+    static func putCursor(at point: CGPoint) {
+        CGWarpMouseCursorPosition(point)
+        CGAssociateMouseAndMouseCursorPosition(1)
+    }
+
     func click(_ point: CGPoint, button: CGMouseButton = .left, times: Int = 1) async {
         let down: CGEventType = button == .left ? .leftMouseDown : .rightMouseDown
         let up: CGEventType = button == .left ? .leftMouseUp : .rightMouseUp

@@ -40,6 +40,10 @@ It also knows your own hotkeys, when you make them with
 [Karabiner-Elements](https://karabiner-elements.pqrs.org): it reads what each one does from its rule's
 description, and presses them for you, by name ("open Agent Support") or by keys ("caps lock F").
 
+It works with a cursor of its own: a blue arrow that glides to each spot, with a label saying what it is
+doing. The Mac has only one real cursor, so yours jumps there for the click and then goes back to where
+you left it.
+
 Before it sends, posts, deletes, pays or submits, it asks. Press Allow or No, or say yes or no. It
 finds these by the name of the button, by where Return is pressed, and by Claude saying so itself. A
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
