@@ -71,7 +71,7 @@ final class AssistantLink {
                 if let problem {
                     watch.end(ask.id)
                     send(Report(.refused, problem), on: ask.id)
-                } else if watch.ask == nil {
+                } else if Task.isCancelled, watch.ask == nil {
                     send(Report(.stopped, "Stopped before it started."), on: ask.id)
                 } else if Task.isCancelled {
                     model.stop()
