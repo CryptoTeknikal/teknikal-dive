@@ -31,9 +31,13 @@ final class FakeMac: MacControl, @unchecked Sendable {
 
 actor FakeBrain: Brain {
     private(set) var heard: [String] = []
+    private(set) var notes: [String] = []
     private(set) var interrupts = 0
 
-    func send(_ text: String) async { heard.append(text.components(separatedBy: "\n\n<screen>")[0]) }
+    func send(_ text: String) async {
+        notes.append(text.components(separatedBy: "</screen>").last ?? "")
+        heard.append(text.components(separatedBy: "\n\n<screen>")[0])
+    }
     func interrupt() async { interrupts += 1 }
 }
 
@@ -58,8 +62,8 @@ final class DiveTests: XCTestCase {
     private let brain = FakeBrain()
     private let log = Log()
 
-    private func dive(answerTime: Duration = .seconds(5)) -> Dive {
-        Dive(mac: mac, brain: brain, answerTime: answerTime) { [log] in log.add($0) }
+    private func dive(answerTime: Duration = .seconds(5), asksFirst: Bool = true) -> Dive {
+        Dive(mac: mac, brain: brain, answerTime: answerTime, asksFirst: { asksFirst }) { [log] in log.add($0) }
     }
 
     private func steps(_ list: [[String: Any]]) -> [String: Any] { ["steps": list] }
@@ -104,6 +108,39 @@ final class DiveTests: XCTestCase {
         await dive.say("iya kirim aja")
         _ = await result
         XCTAssertEqual(mac.steps.count, 1)
+    }
+
+    func testWithAskingOffEverythingRunsAtOnce() async {
+        let dive = dive(asksFirst: false)
+        await dive.say("kirim ke Budi")
+        let result = await dive.act(
+            steps([["do": "click", "element": 2], ["do": "key", "text": "cmd+return", "ask": "Kirim ke Budi?"]]))
+        XCTAssertEqual(mac.steps.map(\.kind), [.click, .key])
+        XCTAssertFalse(result.text.contains("said no"))
+        XCTAssertFalse(log.events.contains { if case .asking = $0 { return true } else { return false } })
+        let notes = await brain.notes
+        XCTAssertTrue(notes[0].contains("turned confirmations off"))
+    }
+
+    func testWithAskingOffPasswordsHoldAndStopStillWork() async {
+        let dive = dive(asksFirst: false)
+        await dive.say("login terus kirim")
+        mac.focus(Target(role: "textfield", label: "Password", isSecure: true))
+        let typed = await dive.act(steps([["do": "type", "text": "rahasia"]]))
+        XCTAssertTrue(typed.text.contains("password field"))
+        await dive.hold()
+        async let held = dive.act(steps([["do": "click", "element": 2]]))
+        try? await Task.sleep(for: .milliseconds(30))
+        await dive.stop()
+        let text = await held.text
+        XCTAssertEqual(text, Dive.stopped)
+        XCTAssertEqual(mac.steps, [])
+    }
+
+    func testAskingOnTellsClaudeNothingExtra() async {
+        await dive().say("kirim ke Budi")
+        let notes = await brain.notes
+        XCTAssertEqual(notes, [""])
     }
 
     func testAYesIsOnlyForWhatWasThereWhenAsked() async {

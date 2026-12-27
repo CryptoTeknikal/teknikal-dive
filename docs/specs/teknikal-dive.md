@@ -24,7 +24,8 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 6. **Take over.** Move the mouse or type in another app and it holds; it carries on when asked.
    Esc twice stops it at once.
 7. **Ask first.** Before sending a message, posting, deleting, paying or submitting a form, it stops
-   and shows Allow / No.
+   and shows Allow / No. A switch in Settings, on at first, turns this off: then every step runs at
+   once. Holding, stopping and the password rule stay, and Claude is told that nobody is asked.
 
 8. **Read easily.** Command + and Command - change the size of the bar and its text, while the bar or
    the settings window has the keys. The size is remembered.
@@ -101,7 +102,7 @@ Claude Code reaches through the system's `nc -U`. The Claude process stays warm 
 speed comes from. Default model Sonnet 5.6 at low effort; Opus and Haiku in the menu.
 
 The ask-first rule sits in the app, not only in the prompt: a click on, or Return in, something that
-looks like send, post, delete, pay or submit is held until the user answers.
+looks like send, post, delete, pay or submit is held until the user answers, unless they turned asking off.
 
 ## Tasks
 

@@ -155,7 +155,7 @@ final class Model: ObservableObject {
             })
         session = made
         sessionModel = settings.model
-        dive = Dive(mac: mac, brain: made) { event in
+        dive = Dive(mac: mac, brain: made, asksFirst: { [settings] in await settings.asksFirst }) { event in
             DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.show(event) } }
         }
         return made
