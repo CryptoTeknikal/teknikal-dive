@@ -61,6 +61,7 @@ final class SpeechTests: XCTestCase {
             XCTAssertTrue(body.contains("TeknikalView") && body.contains("\r\n\r\nid\r\n") && body.contains("RIFF"))
         }
         XCTAssertEqual(Speech.wav([1, 2, 3]).count, 50)
+        XCTAssertEqual(Speech.samples(from: Speech.pcm([1, -2, .min])), [1, -2, .min])
     }
 
     func testEachServiceIsToldEveryLanguage() throws {

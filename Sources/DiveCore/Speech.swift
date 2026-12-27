@@ -123,17 +123,16 @@ public enum Speech {
         return request
     }
 
-    static func wav(_ samples: [Int16]) -> Data {
+    public static func wav(_ samples: [Int16], rate: Int = UtteranceDetector.sampleRate) -> Data {
         var data = Data("RIFF".utf8)
         func put<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
-        let rate = UInt32(UtteranceDetector.sampleRate)
         put(UInt32(36 + samples.count * 2))
         data.append(Data("WAVEfmt ".utf8))
         put(UInt32(16))
         put(UInt16(1))
         put(UInt16(1))
-        put(rate)
-        put(rate * 2)
+        put(UInt32(rate))
+        put(UInt32(rate * 2))
         put(UInt16(2))
         put(UInt16(16))
         data.append(Data("data".utf8))
@@ -144,6 +143,13 @@ public enum Speech {
 
     static func pcm(_ samples: [Int16]) -> Data {
         samples.map(\.littleEndian).withUnsafeBytes { Data($0) }
+    }
+
+    static func samples(from pcm: Data) -> [Int16] {
+        let bytes = [UInt8](pcm)
+        return stride(from: 0, to: bytes.count - 1, by: 2).map {
+            Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8)
+        }
     }
 
     static func text(from data: Data) throws -> String {
