@@ -13,7 +13,7 @@ jobs:
       - run: swift test
   mac:
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - run: ci/e2e.sh
@@ -22,3 +22,13 @@ jobs:
         with:
           name: e2e
           path: /tmp/dive-e2e
+      - run: ci/identity.sh
+        env:
+          DIVE_SIGNING_P12: ${{ secrets.DIVE_SIGNING_P12 }}
+          DIVE_SIGNING_PASSWORD: ${{ secrets.DIVE_SIGNING_PASSWORD }}
+      - run: ./dmg.sh
+      - run: ci/check_dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist

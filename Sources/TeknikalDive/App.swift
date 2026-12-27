@@ -52,7 +52,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "New Session", #selector(newSession))
         menu.addItem(.separator())
         add(menu, "Settings...", #selector(openSetup))
+        menu.addItem(withTitle: "Version \(App.version)", action: nil, keyEquivalent: "")
         add(menu, "Quit Teknikal Dive", #selector(quit))
+    }
+
+    private static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
     private static func argument(_ name: String) -> String? {

@@ -5,18 +5,17 @@ plan you already have, through your own Claude Code. By Crypto Teknikal.
 
 ## What you need
 
-- A Mac with macOS 14 or later, and Xcode or its command line tools (`xcode-select --install`).
+- A Mac with macOS 14 or later.
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in: run `claude` once.
 - A speech key. [Groq](https://console.groq.com/keys) is the default and has a free tier. ElevenLabs
   and OpenAI work too, and are paid.
 
 ## Install
 
-```sh
-git clone https://github.com/CryptoTeknikal/teknikal-dive.git
-cd teknikal-dive
-./build.sh
-```
+1. Download `Teknikal-Dive.dmg` from [Releases](https://github.com/CryptoTeknikal/teknikal-dive/releases/latest),
+   open it, and drag Teknikal Dive to Applications.
+2. Open it. macOS stops it the first time, because it is not notarized by Apple: press Done, then go to
+   System Settings > Privacy & Security, scroll down and press Open Anyway.
 
 The settings window opens by itself and shows what is still missing: Claude, three permissions, and
 the speech key. The app then lives in the menu bar. macOS asks once in a while whether it may still
@@ -118,6 +117,12 @@ It counts against your Claude plan's limits. Claude sees still pictures, not liv
 fast moving screens are not for it.
 
 ## Develop
+
+`./build.sh` builds it from the source, puts it in `~/Applications` and opens it. It needs Xcode or its
+command line tools (`xcode-select --install`).
+
+The version is major.minor.patch, in `VERSION`. A merge to `main` that changes that file publishes a
+release with the disk image.
 
 `swift test` runs the core's tests, on Linux too. `ci/e2e.sh` drives the real app on a CI Mac, with a
 scripted Claude. How it is put together: [the spec](docs/specs/teknikal-dive.md).
