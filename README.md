@@ -33,6 +33,8 @@ The hotkey is Control Option D, from any app. You can change it in Settings.
 | Type in the bar | The same, without speaking |
 | Talk while it works | It changes course |
 | Move the mouse, or type somewhere else | It waits. Talk or press play to go on |
+| Press the hand in the bar | It asks before it sends, deletes or pays (blue), or does everything at once |
+| Press the speaker in the bar | It reads replies and questions aloud (blue), or stays quiet, at once |
 | Drag the bar, from anywhere on it | It moves, and stays where you put it |
 | Esc twice | It stops, also when it is reading a reply aloud |
 | Command + and Command - | Bigger and smaller text, after a click in the bar's text field or in Settings |
@@ -50,13 +52,13 @@ finds these by the name of the button, by where Return is pressed, and by Claude
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
 password fields.
 
-It answers in the bar. Turn on "Read replies and questions aloud" in Settings to also
-hear it, and what it asks before you press Allow or No, in a voice you pick
+It answers in the bar. Press the speaker there, or turn on "Read replies and questions aloud" in
+Settings, to also hear it, and what it asks before you press Allow or No, in a voice you pick
 from your ElevenLabs account. While it talks the mic does not listen, so it never hears itself: tap
 the hotkey to cut in.
 
-If you would rather watch than press Allow, turn off "Ask before it sends, deletes or pays" in
-Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,
+If you would rather watch than press Allow, press the hand in the bar, or turn off "Ask before it
+sends, deletes or pays" in Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,
 Esc twice still stops it, and password fields stay off limits.
 
 ### Your brain
