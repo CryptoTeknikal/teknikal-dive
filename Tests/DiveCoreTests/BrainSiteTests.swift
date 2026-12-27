@@ -27,6 +27,10 @@ final class BrainSiteTests: XCTestCase {
         XCTAssertNil(found)
         let kept = await BrainSite("http://127.0.0.1:9")?.keep([Turn(said: "halo")], token: "t")
         XCTAssertEqual(kept, .later)
+        let orders = await BrainSite("http://127.0.0.1:9")?.orders(token: "t")
+        XCTAssertNil(orders)
+        let reported = await BrainSite("http://127.0.0.1:9")?.report(Report(.done), on: "a1", token: "t")
+        XCTAssertEqual(reported, .later)
     }
 
     func testAgainstARealSite() async throws {

@@ -29,6 +29,7 @@ final class Settings: ObservableObject {
     }
     @Published var textSize: Double { didSet { store.set(textSize, forKey: "textSize") } }
     @Published var learns: Bool { didSet { store.set(learns, forKey: "learns") } }
+    @Published var takesAsks: Bool { didSet { store.set(takesAsks, forKey: "takesAsks") } }
     @Published var brain: String { didSet { save("brain", brain) } }
     @Published private var keys: [SpeechProvider: String] = [:]
 
@@ -44,6 +45,7 @@ final class Settings: ObservableObject {
         hotkey = store.string(forKey: "hotkey").flatMap(KeyCombo.init) ?? Settings.firstHotkey
         asksFirst = store.object(forKey: "asksFirst") as? Bool ?? true
         learns = store.object(forKey: "learns") as? Bool ?? true
+        takesAsks = store.bool(forKey: "takesAsks")
         readsAloud = store.bool(forKey: "readsAloud")
         voice = store.string(forKey: "voice").map { [store] in
             Voice(id: $0, name: store.string(forKey: "voiceName") ?? $0)

@@ -59,7 +59,13 @@ struct SetupView: View {
                             }
                         }
                     }
-                    if brain.status == .known { Toggle("Learn from what you ask it", isOn: $settings.learns) }
+                    if brain.status == .known {
+                        Toggle("Learn from what you ask it", isOn: $settings.learns)
+                        Toggle(isOn: $settings.takesAsks) {
+                            Text("Let your assistant ask it")
+                            Text("From your brain's site, also when you are away. It always asks before it sends, deletes or pays.")
+                        }
+                    }
                 }
             }
             Section("Speech") {

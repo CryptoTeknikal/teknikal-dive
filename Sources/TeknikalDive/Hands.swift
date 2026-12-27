@@ -14,6 +14,11 @@ struct Hands {
         event.cgEvent?.getIntegerValueField(.eventSourceUserData) == mark
     }
 
+    static var quietFor: TimeInterval {
+        guard let any = CGEventType(rawValue: ~0) else { return .infinity }
+        return CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: any)
+    }
+
     static var cursor: CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
     static func putCursor(at point: CGPoint) {

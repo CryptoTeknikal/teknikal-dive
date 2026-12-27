@@ -88,6 +88,25 @@ public struct BrainSite: Equatable, Sendable {
         }
     }
 
+    public func orders(token: String) async -> [Order]? {
+        struct Orders: Decodable { let orders: [Order] }
+        var request = URLRequest(url: page("api/brain/asks"), timeoutInterval: 40)
+        request.httpShouldHandleCookies = false
+        request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+            (response as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return try? JSONDecoder().decode(Orders.self, from: data).orders
+    }
+
+    public func report(_ report: Report, on ask: String, token: String) async -> Kept {
+        switch await post("api/brain/asks/\(ask)", report, token)?.1 {
+        case 200: return .kept
+        case 400, 404: return .refused
+        default: return .later
+        }
+    }
+
     private func post(_ path: String, _ body: some Encodable, _ token: String) async -> (Data, Int)? {
         var request = URLRequest(url: page(path), timeoutInterval: 6)
         request.httpMethod = "POST"

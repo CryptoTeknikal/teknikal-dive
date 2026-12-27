@@ -31,7 +31,7 @@ final class Pointer {
         case .holding: look.label = "Paused, you have the Mac"
         case .asking: look.label = "Waiting for your OK"
         case .ready: leave()
-        case .said, .failed: break
+        case .said, .reported, .failed: break
         }
     }
 

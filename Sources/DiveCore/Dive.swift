@@ -31,6 +31,7 @@ public enum DiveEvent: Equatable, Sendable {
     case doing(String)
     case thinking
     case said(String)
+    case reported(String)
     case failed(String)
 }
 
@@ -43,6 +44,7 @@ public actor Dive {
     private let onEvent: @Sendable (DiveEvent) -> Void
     private let onTurn: @Sendable (Turn) -> Void
     private let answerTime: Duration
+    private let askerTime: Duration
     private let asksFirst: @Sendable () async -> Bool
 
     private var phase = Phase.ready
@@ -55,7 +57,7 @@ public actor Dive {
     private var record: Turn?
 
     public init(
-        mac: MacControl, brain: Brain, answerTime: Duration = .seconds(120),
+        mac: MacControl, brain: Brain, answerTime: Duration = .seconds(120), askerTime: Duration = .seconds(600),
         asksFirst: @escaping @Sendable () async -> Bool = { true },
         onTurn: @escaping @Sendable (Turn) -> Void = { _ in },
         onEvent: @escaping @Sendable (DiveEvent) -> Void
@@ -63,6 +65,7 @@ public actor Dive {
         self.mac = mac
         self.brain = brain
         self.answerTime = answerTime
+        self.askerTime = askerTime
         self.asksFirst = asksFirst
         self.onTurn = onTurn
         self.onEvent = onEvent
@@ -87,6 +90,12 @@ public actor Dive {
             unheard.append(words)
             resume()
         }
+    }
+
+    public func take(_ ask: Ask) async -> Bool {
+        guard phase == .ready else { return false }
+        await begin(ask.words, for: ask)
+        return true
     }
 
     public func answer(_ yes: Bool) {
@@ -122,8 +131,9 @@ public actor Dive {
     public func finished(_ text: String) async {
         guard phase != .ready else { return }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text == "-" { record = nil } else { close(.done, text) }
-        if !text.isEmpty, text != "-" { onEvent(.said(text)) }
+        let isReport = record?.ask != nil
+        if text == "-", !isReport { record = nil } else { close(.done, text) }
+        if !text.isEmpty, text != "-" { onEvent(isReport ? .reported(text) : .said(text)) }
         guard unheard.isEmpty else {
             let words = unheard.joined(separator: "\n")
             unheard = []
@@ -190,7 +200,7 @@ public actor Dive {
         if step.writes, front.focused?.isSecure == true {
             return "That is a password field: the user has to type it."
         }
-        let reason = await asksFirst() ? askFirst.reason(for: step, target: target, front: front) : nil
+        let reason = await mustAsk() ? askFirst.reason(for: step, target: target, front: front) : nil
         if turn != mine { return Dive.stopped }
         if let reason {
             let detail = step.ask == nil ? nil : Narration.of(step, target)
@@ -221,8 +231,9 @@ public actor Dive {
         phase = .asking
         onEvent(.asking(reason, detail: detail))
         let mine = turn
-        let timer = Task { [answerTime] in
-            try await Task.sleep(for: answerTime)
+        let time = record?.ask == nil ? answerTime : askerTime
+        let timer = Task {
+            try await Task.sleep(for: time)
             expire(mine)
         }
         defer { timer.cancel() }
@@ -233,13 +244,18 @@ public actor Dive {
         if turn == asked { answer(false) }
     }
 
-    private func begin(_ words: String) async {
+    private func mustAsk() async -> Bool {
+        if record?.ask != nil { return true }
+        return await asksFirst()
+    }
+
+    private func begin(_ words: String, for ask: Ask? = nil) async {
+        record = Turn(said: ask?.said ?? words, ask: ask?.id)
         enter(.working)
-        record = Turn(said: words)
         let mine = turn
         let screen = if let early { await early.value } else { await mac.look(picture: false) }
         early = nil
-        let note = await asksFirst() ? "" : "\n\n\(Dive.unasked)"
+        let note = await mustAsk() ? "" : "\n\n\(Dive.unasked)"
         guard turn == mine else { return }
         record?.app = screen.front.app
         await brain.send("\(words)\n\n\(screen.text)\(note)")

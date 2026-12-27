@@ -114,6 +114,22 @@ screencapture -x "$out/unasked.png"
 [ "$(drag "5 29" 0 0)" = "0 0" ]
 [ "$(drag "-29 35" 0 0)" = "gone" ]
 grep -q "TERKIRIM" "$out/sent.txt"
+
+pkill -x TeknikalDive
+mkdir "$out/unasked"
+mv "$out"/*.txt "$out"/*.jpg "$out/unasked"
+defaults write id.cryptoteknikal.dive takesAsks -bool true
+open "$HOME/Applications/Teknikal Dive.app"
+echo '{"id": "a1", "do": "ask", "from": "F - Assistant", "said": "isi formnya terus kirim"}' >"$out/ask.json"
+for _ in $(seq 75); do
+  grep -q '"state": "done"' "$out/reports.jsonl" 2>/dev/null && break
+  sleep 1
+done
+screencapture -x "$out/assistant.png"
+grep -q '"question": 1, "state": "asking"' "$out/reports.jsonl"
+grep -q '"state": "done", "text": "Sudah, isinya masuk di TextEdit."' "$out/reports.jsonl"
+grep -q "from F - Assistant" "$out/said.txt"
+grep -q "TERKIRIM" "$out/sent.txt"
 out="$out/asked"
 
 grep -q "halo dari Teknikal Dive" "$out/textedit.txt"
@@ -126,5 +142,6 @@ grep -q "Budi, likes tea" "$out/prompt.txt"
 grep -q "Budi likes jasmine, asked about teh" "$out/recall.txt"
 grep -q '"outcome": "stopped", "said": "bikin catatan, terus isi formnya"' /tmp/dive-e2e/turns.jsonl
 grep -q '"outcome": "done", "said": "isi formnya terus kirim"' /tmp/dive-e2e/turns.jsonl
+! grep -q "from F - Assistant" /tmp/dive-e2e/turns.jsonl
 ! grep -q "TERKIRIM" "$out"/*.txt
 echo "End to end: passed"

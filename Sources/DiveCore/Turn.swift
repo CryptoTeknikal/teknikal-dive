@@ -10,8 +10,12 @@ public struct Turn: Codable, Equatable, Sendable {
     public var did: [String] = []
     public var answer = ""
     public var outcome = Outcome.done
+    public var ask: String?
 
-    public init(said: String) { self.said = said }
+    public init(said: String, ask: String? = nil) {
+        self.said = said
+        self.ask = ask
+    }
 }
 
 public actor TurnLog {
