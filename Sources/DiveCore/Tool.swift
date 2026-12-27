@@ -29,7 +29,7 @@ public enum Tool {
         "description": """
             Run steps on the Mac in order and get the screen after them. With no steps it only looks. \
             text is: the app's name for open_app, the address for open_url, what to type for type (\\n presses \
-            return), the shortcut for key (cmd+n, return, escape), up or down for scroll, seconds for wait.
+            return), the shortcut for key (cmd+n, return, escape), the keys for hotkey, up or down for scroll, seconds for wait.
             """,
         "inputSchema": [
             "type": "object",

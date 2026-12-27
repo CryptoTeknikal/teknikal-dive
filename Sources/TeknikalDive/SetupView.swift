@@ -2,7 +2,7 @@ import DiveCore
 import SwiftUI
 
 struct SetupView: View {
-    static let size = NSSize(width: 480, height: 740)
+    static let size = NSSize(width: 480, height: 770)
 
     @ObservedObject var model: Model
     @ObservedObject var settings: Settings
@@ -15,6 +15,7 @@ struct SetupView: View {
     @State private var given: [Permission: Bool] = [:]
     @State private var isRecording = false
     @State private var isTaken = false
+    @State private var hotkeys = 0
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -36,6 +37,9 @@ struct SetupView: View {
                         if given[permission] != true { Button("Allow") { permission.ask() } }
                     }
                 }
+            }
+            Section("What it knows") {
+                row(isDone: hotkeys > 0, title: "Your hotkeys", detail: knownHotkeys) {}
             }
             Section("Speech") {
                 Picker("Service", selection: $settings.provider) {
@@ -97,6 +101,7 @@ struct SetupView: View {
             key = settings.key(settings.provider)
             voiceKey = settings.key(.elevenlabs)
         }
+        .task { hotkeys = HotkeyFile.read().all.count }
     }
 
     private var offered: [Voice] {
@@ -124,6 +129,10 @@ struct SetupView: View {
         case .signedOut: return "Not signed in: run claude in Terminal once"
         case .ready: return "Signed in, uses your own plan"
         }
+    }
+
+    private var knownHotkeys: String {
+        hotkeys > 0 ? "\(hotkeys) from Karabiner-Elements, and it can press them" : "None found in Karabiner-Elements"
     }
 
     private func row(

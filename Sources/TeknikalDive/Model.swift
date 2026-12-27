@@ -151,7 +151,8 @@ final class Model: ObservableObject {
         await session?.end()
         let folder = FileManager.default.temporaryDirectory
         let made = ClaudeSession(
-            options: .init(claude: path, model: settings.model), folder: folder,
+            options: .init(claude: path, model: settings.model, about: About.text(hotkeys: HotkeyFile.read())),
+            folder: folder,
             act: { [weak self] arguments in
                 await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")
             },

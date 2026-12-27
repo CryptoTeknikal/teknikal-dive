@@ -34,6 +34,10 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
    voice from the user's own account. The mic is deaf meanwhile, so it never takes its own voice for a
    request; the hotkey, new words or Esc twice cut it short.
 
+10. **Use my hotkeys.** It knows the hotkeys made with Karabiner-Elements, from the user's own settings
+    file, and presses them by name or by keys. Karabiner does not see keys an app presses, so Dive does
+    what the rule does: the rule's own command, or the keys it sends.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.

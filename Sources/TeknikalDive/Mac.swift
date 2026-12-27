@@ -19,6 +19,9 @@ actor Mac: MacControl {
     }
 
     func target(of step: Step) async -> Target? {
+        if step.kind == .hotkey {
+            return hotkey(step).map { Target(role: "hotkey", label: $0.does) }
+        }
         if let element = step.element { return node(element).map(ScreenReader.target) }
         guard let point = place(step), let hit = hit(point) else { return nil }
         return hit
@@ -38,6 +41,11 @@ actor Mac: MacControl {
             await stage.giveKeysBack()
             await hands.press(combo)
             settle = 300
+        case .hotkey:
+            guard let hotkey = hotkey(step) else { throw DiveError("There is no hotkey \(step.text ?? "")") }
+            await stage.giveKeysBack()
+            for action in hotkey.actions { try await run(action) }
+            settle = 900
         case .scroll:
             let up = step.text?.lowercased().hasPrefix("up") ?? false
             await hands.scroll(at: place(step) ?? middle(), lines: up ? 16 : -16)
@@ -156,6 +164,23 @@ actor Mac: MacControl {
         await hands.click(point, button: step.kind == .rightClick ? .right : .left, times: step.kind == .doubleClick ? 2 : 1)
         await stage.stepAside(false)
         settle = 300
+    }
+
+    private func hotkey(_ step: Step) -> UserHotkey? {
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        return HotkeyFile.read().find(step.text ?? "", in: front)
+    }
+
+    private func run(_ action: UserHotkey.Action) async throws {
+        switch action {
+        case .press(let combo): await hands.press(combo)
+        case .shell(let command):
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", command]
+            process.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
+            try process.run()
+        }
     }
 
     private func openApp(_ name: String) async throws {

@@ -36,6 +36,10 @@ The hotkey is Control Option D, from any app. You can change it in Settings.
 | Esc twice | It stops, also when it is reading a reply aloud |
 | Command + and Command - | Bigger and smaller text, after a click in the bar's text field or in Settings |
 
+It also knows your own hotkeys, when you make them with
+[Karabiner-Elements](https://karabiner-elements.pqrs.org): it reads what each one does from its rule's
+description, and presses them for you, by name ("open Agent Support") or by keys ("caps lock F").
+
 Before it sends, posts, deletes, pays or submits, it asks. Press Allow or No, or say yes or no. It
 finds these by the name of the button, by where Return is pressed, and by Claude saying so itself. A
 button with no name, or an unusual one, can slip through, so keep an eye on it. It never types into
