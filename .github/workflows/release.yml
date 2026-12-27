@@ -1,0 +1,26 @@
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: ci/identity.sh
+        env:
+          DIVE_SIGNING_P12: ${{ secrets.DIVE_SIGNING_P12 }}
+          DIVE_SIGNING_PASSWORD: ${{ secrets.DIVE_SIGNING_PASSWORD }}
+      - run: ./dmg.sh
+      - run: ci/check_dmg.sh
+      - run: |
+          version="$(cat VERSION)"
+          gh release create "v$version" dist/Teknikal-Dive.dmg --target "$GITHUB_SHA" \
+            --title "Teknikal Dive $version" --notes-file .github/release-notes.md --generate-notes
