@@ -27,13 +27,13 @@ public enum SpeechProvider: String, CaseIterable, Sendable {
 public struct SpeechOptions: Equatable, Sendable {
     public var provider: SpeechProvider
     public var key: String
-    public var language: String
+    public var languages: [String]
     public var words: [String]
 
-    public init(provider: SpeechProvider, key: String, language: String = "", words: [String] = []) {
+    public init(provider: SpeechProvider, key: String, languages: [String] = [], words: [String] = []) {
         self.provider = provider
         self.key = key
-        self.language = language
+        self.languages = languages
         self.words = words
     }
 }
@@ -50,10 +50,43 @@ public enum Speech {
     }
 
     public static func transcribe(_ samples: [Int16], _ options: SpeechOptions) async throws -> String {
+        let first = try await hear(samples, options)
+        guard options.provider == .groq, options.languages.count > 1, isForeign(first, to: options.languages) else {
+            return try text(from: first)
+        }
+        let readings = await withTaskGroup(of: Data?.self) { group in
+            for language in options.languages {
+                var one = options
+                one.languages = [language]
+                group.addTask { [one] in try? await hear(samples, one) }
+            }
+            return await group.reduce(into: [Data]()) { if let reading = $1 { $0.append(reading) } }
+        }
+        guard let surest = readings.max(by: { sureness(of: $0) < sureness(of: $1) }) else {
+            throw DiveError("\(options.provider.name) took that for another language: say it again")
+        }
+        return try text(from: surest)
+    }
+
+    private static func hear(_ samples: [Int16], _ options: SpeechOptions) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request(samples, options))
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw problem(status, data, options.provider) }
-        return try text(from: data)
+        return data
+    }
+
+    static func isForeign(_ reading: Data, to languages: [String]) -> Bool {
+        let json = try? JSONSerialization.jsonObject(with: reading) as? [String: Any]
+        guard let heard = (json?["language"] as? String)?.lowercased(), !heard.isEmpty else { return false }
+        let english = Locale(identifier: "en")
+        return !languages.contains { $0 == heard || english.localizedString(forLanguageCode: $0)?.lowercased() == heard }
+    }
+
+    static func sureness(of reading: Data) -> Double {
+        let json = try? JSONSerialization.jsonObject(with: reading) as? [String: Any]
+        let segments = json?["segments"] as? [[String: Any]] ?? []
+        let sure = segments.compactMap { ($0["avg_logprob"] as? NSNumber)?.doubleValue }
+        return sure.isEmpty ? -.infinity : sure.reduce(0, +) / Double(sure.count)
     }
 
     static func request(_ samples: [Int16], _ options: SpeechOptions) -> URLRequest {
@@ -65,18 +98,19 @@ public enum Speech {
         case .groq:
             url = "https://api.groq.com/openai/v1/audio/transcriptions"
             fields = [("model", "whisper-large-v3-turbo"), ("response_format", "verbose_json"), ("temperature", "0")]
-            if !options.language.isEmpty { fields.append(("language", options.language)) }
+            if options.languages.count == 1 { fields.append(("language", options.languages[0])) }
             if !hint.isEmpty { fields.append(("prompt", hint)) }
         case .openai:
             url = "https://api.openai.com/v1/audio/transcriptions"
             fields = [("model", "gpt-transcribe")]
-            if !options.language.isEmpty { fields.append(("languages[]", options.language)) }
+            fields += options.languages.map { ("languages[]", $0) }
             if !hint.isEmpty { fields.append(("prompt", hint)) }
         case .elevenlabs:
             url = "https://api.elevenlabs.io/v1/speech-to-text"
             header = ("xi-api-key", options.key)
             fields = [("model_id", "scribe_v3"), ("tag_audio_events", "false")]
-            if !options.language.isEmpty { fields.append(("language_code", options.language)) }
+            fields += options.languages.prefix(1).map { ("language_code", $0) }
+            fields += options.languages.dropFirst().map { ("secondary_language_codes", $0) }
             fields += options.words.map { ("keyterms", $0) }
         }
         let boundary = "dive-\(UUID().uuidString)"
