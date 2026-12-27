@@ -15,6 +15,12 @@ public struct BrainSite: Equatable, Sendable {
         case unreachable
     }
 
+    public enum Kept: Equatable, Sendable {
+        case kept
+        case refused
+        case later
+    }
+
     public let address: URL
 
     public init?(_ text: String) {
@@ -67,6 +73,33 @@ public struct BrainSite: Equatable, Sendable {
         case 404: return .nothingYet
         default: return .unreachable
         }
+    }
+
+    public func recall(_ about: String, token: String) async -> String? {
+        guard let (data, status) = await post("api/brain/recall", ["question": about], token), status == 200 else { return nil }
+        return String(decoding: data.prefix(BrainSite.limit), as: UTF8.self)
+    }
+
+    public func keep(_ turns: [Turn], token: String) async -> Kept {
+        switch await post("api/brain/turns", ["turns": turns], token)?.1 {
+        case 200: return .kept
+        case 400, 404, 413: return .refused
+        default: return .later
+        }
+    }
+
+    private func post(_ path: String, _ body: some Encodable, _ token: String) async -> (Data, Int)? {
+        var request = URLRequest(url: page(path), timeoutInterval: 6)
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false
+        request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
+        request.setValue(address.absoluteString, forHTTPHeaderField: "Origin")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(body)
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+            let status = (response as? HTTPURLResponse)?.statusCode
+        else { return nil }
+        return (data, status)
     }
 
     private func page(_ path: String) -> URL { address.appendingPathComponent(path) }

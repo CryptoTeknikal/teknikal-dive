@@ -3,6 +3,7 @@ import Foundation
 public enum Tool {
     public static let server = "mac"
     public static let name = "act"
+    public static let recall = "recall"
 
     public static let prompt = """
         You are Teknikal Dive. You control the user's Mac live while they watch and talk to you. Speed matters.
@@ -55,7 +56,28 @@ public enum Tool {
         ],
     ]
 
-    public static func reply(to line: Data, act: ([String: Any]) async -> ToolResult) async -> Data? {
+    static let recallSchema: [String: Any] = [
+        "name": recall,
+        "description": """
+            Search all of the user's brain: their notes, work, people, links, runbooks, group chats, task board and \
+            what they asked you before. Gives the pieces that fit best, with where each is from and its day.
+            """,
+        "inputSchema": [
+            "type": "object",
+            "properties": [
+                "about": ["type": "string", "description": "A few key words, names first, as the user's notes would write them"]
+            ],
+            "required": ["about"],
+        ],
+    ]
+
+    public static func names(recalls: Bool) -> String {
+        (recalls ? [name, recall] : [name]).map { "mcp__\(server)__\($0)" }.joined(separator: ",")
+    }
+
+    public static func reply(
+        to line: Data, act: ([String: Any]) async -> ToolResult, recall find: ((String) async -> String)? = nil
+    ) async -> Data? {
         guard let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
             let id = message["id"], let method = message["method"] as? String
         else { return nil }
@@ -69,10 +91,13 @@ public enum Tool {
                 "serverInfo": ["name": "teknikal-dive", "version": "1"],
             ]
         case "ping": answer["result"] = [String: Any]()
-        case "tools/list": answer["result"] = ["tools": [schema]]
+        case "tools/list": answer["result"] = ["tools": find == nil ? [schema] : [schema, recallSchema]]
         case "tools/call" where params["name"] as? String == name:
             let result = await act(params["arguments"] as? [String: Any] ?? [:])
             answer["result"] = ["content": content(result)]
+        case "tools/call" where params["name"] as? String == recall && find != nil:
+            let about = (params["arguments"] as? [String: Any])?["about"] as? String ?? ""
+            answer["result"] = ["content": content(ToolResult(text: await find?(about) ?? ""))]
         default: answer["error"] = ["code": -32601, "message": "Unknown: \(method)"]
         }
         return try? JSONSerialization.data(withJSONObject: answer)

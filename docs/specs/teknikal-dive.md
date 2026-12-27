@@ -50,13 +50,23 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
     agents.cryptoteknikal.id, written every night from his notes and what he asks his agents. Asked for
     something an agent does, Dive opens that agent and types the prompt the way he would.
 
+13. **Know the rest.** The brain that comes with every session is the short version. The tool `recall`
+    searches everything behind it on the brain's site and gives back the pieces that fit, so a name,
+    project or earlier job needs no explaining. For Farhan that is F - Assistant's memory, the Crypto
+    Teknikal and Rumah Clipper Brains, the Newus runbooks and notes, and the task board.
+
+14. **Learn.** Every request ends as one turn: his words, the app in front, the steps, the answer and
+    how it ended. Turns go to the brain's site, wait on disk while it is away, and are learned from
+    there, into the same memory F - Assistant uses. Talk not meant for Dive ("-") is never kept. A switch
+    in Settings turns it off.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.
 - Live video to the model. Claude takes still images, so the app sends the screen after each batch
   of steps. This is the real gap to Skydive: poor for games, video and fast-moving screens.
 - App Store, notarization, auto update. Running shell commands or editing files directly.
-- Memory of its own between sessions (it reads the brain, it does not write to it), scheduled tasks.
+- Memory of its own on the Mac (the brain's site remembers), scheduled tasks.
 
 ## Constraints
 

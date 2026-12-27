@@ -40,6 +40,7 @@ public actor ClaudeSession: Brain {
     private let options: Options
     private let folder: URL
     private let act: @Sendable ([String: Any]) async -> ToolResult
+    private let recall: (@Sendable (String) async -> String)?
     private let onEvent: @Sendable (ClaudeEvent) async -> Void
     private var process: Process?
     private var input: FileHandle?
@@ -50,11 +51,13 @@ public actor ClaudeSession: Brain {
 
     public init(
         options: Options, folder: URL, act: @escaping @Sendable ([String: Any]) async -> ToolResult,
+        recall: (@Sendable (String) async -> String)? = nil,
         onEvent: @escaping @Sendable (ClaudeEvent) async -> Void
     ) {
         self.options = options
         self.folder = folder
         self.act = act
+        self.recall = recall
         self.onEvent = onEvent
     }
 
@@ -93,7 +96,7 @@ public actor ClaudeSession: Brain {
         stoppedAt = 0
     }
 
-    static func arguments(_ options: Options, socket: String) -> [String] {
+    static func arguments(_ options: Options, socket: String, recalls: Bool = false) -> [String] {
         let servers: [String: Any] = [
             "mcpServers": [Tool.server: ["command": options.netcat, "args": ["-U", socket]]]
         ]
@@ -102,7 +105,7 @@ public actor ClaudeSession: Brain {
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
             "--model", options.model, "--effort", options.effort, "--tools", "", "--strict-mcp-config",
             "--mcp-config", String(decoding: config, as: UTF8.self),
-            "--allowedTools", "mcp__\(Tool.server)__\(Tool.name)", "--setting-sources", "",
+            "--allowedTools", Tool.names(recalls: recalls), "--setting-sources", "",
             "--system-prompt", Tool.prompt + options.about, "--no-session-persistence",
         ]
     }
@@ -110,13 +113,13 @@ public actor ClaudeSession: Brain {
     private func start() throws {
         if process?.isRunning == true { return }
         end()
-        let act = act
-        let server = try SocketServer { line in await Tool.reply(to: line, act: act) }
+        let (act, recall) = (act, recall)
+        let server = try SocketServer { line in await Tool.reply(to: line, act: act, recall: recall) }
         let claude = Process()
         let output = Pipe()
         let stdin = Pipe()
         claude.executableURL = URL(fileURLWithPath: options.claude)
-        claude.arguments = ClaudeSession.arguments(options, socket: server.path)
+        claude.arguments = ClaudeSession.arguments(options, socket: server.path, recalls: recall != nil)
         claude.currentDirectoryURL = folder
         claude.environment = ProcessInfo.processInfo.environment.merging(["MCP_TOOL_TIMEOUT": "600000"]) { $1 }
         claude.standardInput = stdin

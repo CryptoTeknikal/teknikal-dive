@@ -62,13 +62,17 @@ Esc twice still stops it, and password fields stay off limits.
 
 If you keep notes about yourself on a site of your own, Dive can read them: who you are, the words you
 use, where your things are, what you usually ask your agents. Put the site's address in Settings, sign
-in with Google, and it knows them from the first request. The site needs three pages:
+in with Google, and it knows them from the first request. It can also search the rest of what your site
+knows while it works, and send back what you asked and what it did, so your site can learn from it. The
+switch "Learn from what you ask it" turns that off. The site needs these pages:
 
 | | |
 |---|---|
 | `GET /auth/login?app=<challenge>` | Signs the user in and goes to `ctagents://signed-in/?code=<code>`. The challenge is the base64url SHA-256 of a secret Dive keeps |
 | `POST /auth/app-token` | Takes `{"code", "verifier"}`, answers `{"token"}` |
 | `GET /api/brain` | With the cookie `aw_session=<token>`, answers the notes as Markdown |
+| `POST /api/brain/recall` | Takes `{"question"}`, answers the pieces of your notes that fit, as text |
+| `POST /api/brain/turns` | Takes `{"turns": [{"id", "at", "app", "said", "did", "answer", "outcome"}]}`, one per request. 200 when kept |
 
 ## What goes where
 
@@ -80,6 +84,9 @@ in with Google, and it knows them from the first request. The site needs three p
 - **Its replies** go to ElevenLabs when you have them read aloud. That uses your ElevenLabs credits.
 - **Your hotkeys and brain**, when you have them, go to Claude with every session. The brain comes from
   the site you gave and is kept in memory only; its sign-in is in the Keychain.
+- **What you ask it** goes to that same site when you are signed in and "Learn from what you ask it" is
+  on: your words, the app in front, the steps it took and its answer. Not the screen, not a picture.
+  What it could not send yet waits in `~/Library/Application Support/Teknikal Dive`.
 - **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.
 
 It counts against your Claude plan's limits. Claude sees still pictures, not live video, so games and

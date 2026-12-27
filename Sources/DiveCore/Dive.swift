@@ -41,6 +41,7 @@ public actor Dive {
     private let brain: Brain
     private let askFirst = AskFirst()
     private let onEvent: @Sendable (DiveEvent) -> Void
+    private let onTurn: @Sendable (Turn) -> Void
     private let answerTime: Duration
     private let asksFirst: @Sendable () async -> Bool
 
@@ -51,16 +52,19 @@ public actor Dive {
     private var answering: CheckedContinuation<Bool, Never>?
     private var early: Task<ScreenState, Never>?
     private var lastAct: Task<ToolResult, Never>?
+    private var record: Turn?
 
     public init(
         mac: MacControl, brain: Brain, answerTime: Duration = .seconds(120),
         asksFirst: @escaping @Sendable () async -> Bool = { true },
+        onTurn: @escaping @Sendable (Turn) -> Void = { _ in },
         onEvent: @escaping @Sendable (DiveEvent) -> Void
     ) {
         self.mac = mac
         self.brain = brain
         self.answerTime = answerTime
         self.asksFirst = asksFirst
+        self.onTurn = onTurn
         self.onEvent = onEvent
     }
 
@@ -107,6 +111,7 @@ public actor Dive {
         guard phase != .ready else { return }
         turn += 1
         unheard = []
+        close(.stopped)
         enter(.ready)
         answering?.resume(returning: false)
         answering = nil
@@ -117,6 +122,7 @@ public actor Dive {
     public func finished(_ text: String) async {
         guard phase != .ready else { return }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text == "-" { record = nil } else { close(.done, text) }
         if !text.isEmpty, text != "-" { onEvent(.said(text)) }
         guard unheard.isEmpty else {
             let words = unheard.joined(separator: "\n")
@@ -129,6 +135,7 @@ public actor Dive {
     public func failed(_ text: String) {
         turn += 1
         unheard = []
+        close(.failed, text)
         enter(.ready)
         answering?.resume(returning: false)
         answering = nil
@@ -165,6 +172,7 @@ public actor Dive {
         if turn != mine { return ToolResult(text: Dive.stopped) }
         if !unheard.isEmpty {
             notes.append("The user just said: \"\(unheard.joined(separator: " "))\". Follow that from here.")
+            record?.said += "\n" + unheard.joined(separator: "\n")
             unheard = []
         }
         if phase == .working { onEvent(.thinking) }
@@ -188,7 +196,9 @@ public actor Dive {
             let shown = step.ask == nil ? reason : "\(reason) (\(Narration.of(step, target)))"
             if step.isPointed { await mac.pointOut(step) }
             if turn != mine { return Dive.stopped }
-            guard await askUser(shown) else {
+            let isAllowed = await askUser(shown)
+            record?.did.append("Asked \"\(shown)\", the user said \(isAllowed ? "yes" : "no")")
+            guard isAllowed else {
                 return "The user said no to: \(reason). Do not try it another way."
             }
             if turn != mine { return Dive.stopped }
@@ -197,6 +207,7 @@ public actor Dive {
             }
         }
         onEvent(.doing(Narration.of(step, target)))
+        record?.did.append(Narration.of(step, target))
         do {
             try await mac.perform(step)
             return nil
@@ -223,12 +234,22 @@ public actor Dive {
 
     private func begin(_ words: String) async {
         enter(.working)
+        record = Turn(said: words)
         let mine = turn
         let screen = if let early { await early.value } else { await mac.look(picture: false) }
         early = nil
         let note = await asksFirst() ? "" : "\n\n\(Dive.unasked)"
         guard turn == mine else { return }
+        record?.app = screen.front.app
         await brain.send("\(words)\n\n\(screen.text)\(note)")
+    }
+
+    private func close(_ outcome: Turn.Outcome, _ answer: String = "") {
+        guard var ended = record else { return }
+        record = nil
+        ended.outcome = outcome
+        ended.answer = answer
+        onTurn(ended)
     }
 
     private func enter(_ next: Phase) {
