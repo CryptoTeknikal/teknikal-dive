@@ -30,6 +30,9 @@ defaults write -g NSAutomaticSpellingCorrectionEnabled -bool false
 mkdir -p "$HOME/.config/karabiner"
 cp ci/karabiner.json "$HOME/.config/karabiner/karabiner.json"
 
+(python3 ci/brain.py >/dev/null 2>&1 &)
+defaults write id.cryptoteknikal.dive brain "http://localhost:8124"
+
 swift test
 defaults write id.cryptoteknikal.dive readsAloud -bool true
 ./build.sh
@@ -37,6 +40,13 @@ sleep 4
 screencapture -x "$out/setup.png"
 pkill -x TeknikalDive
 sleep 1
+
+signed="$(codesign -dvvv "$HOME/Applications/Teknikal Dive.app" 2>&1 | sed -n 's/^CDHash=//p')"
+security create-keychain -p ci dive-ci.keychain
+security default-keychain -s dive-ci.keychain
+security unlock-keychain -p ci dive-ci.keychain
+security add-generic-password -A -s id.cryptoteknikal.dive -a "brain http://localhost:8124" -w ci-token dive-ci.keychain
+security set-generic-password-partition-list -S "apple-tool:,apple:,cdhash:$signed" -s id.cryptoteknikal.dive -k ci dive-ci.keychain >/dev/null
 
 curl -fsS -o /dev/null http://localhost:8123/page.html
 defaults write id.cryptoteknikal.dive claude "$PWD/ci/fake_claude.py"
@@ -112,5 +122,6 @@ grep -q 'Budi' "$out/form.txt"
 grep -q "The user stopped this" "$out/sent.txt"
 grep -q "Caps Lock + J: leaves a mark" "$out/prompt.txt"
 [ -f /tmp/dive-e2e/hotkey-ran ]
+grep -q "Budi, likes tea" "$out/prompt.txt"
 ! grep -q "TERKIRIM" "$out"/*.txt
 echo "End to end: passed"

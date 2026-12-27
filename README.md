@@ -58,6 +58,18 @@ If you would rather watch than press Allow, turn off "Ask before it sends, delet
 Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,
 Esc twice still stops it, and password fields stay off limits.
 
+### Your brain
+
+If you keep notes about yourself on a site of your own, Dive can read them: who you are, the words you
+use, where your things are, what you usually ask your agents. Put the site's address in Settings, sign
+in with Google, and it knows them from the first request. The site needs three pages:
+
+| | |
+|---|---|
+| `GET /auth/login?app=<challenge>` | Signs the user in and goes to `ctagents://signed-in/?code=<code>`. The challenge is the base64url SHA-256 of a secret Dive keeps |
+| `POST /auth/app-token` | Takes `{"code", "verifier"}`, answers `{"token"}` |
+| `GET /api/brain` | With the cookie `aw_session=<token>`, answers the notes as Markdown |
+
 ## What goes where
 
 - **Your screen** goes to Claude, through Claude Code on your own account: the names and contents of
@@ -66,6 +78,8 @@ Esc twice still stops it, and password fields stay off limits.
 - **Your voice** goes to the speech service you chose, only when it hears someone talking and the mic
   is on.
 - **Its replies** go to ElevenLabs when you have them read aloud. That uses your ElevenLabs credits.
+- **Your hotkeys and brain**, when you have them, go to Claude with every session. The brain comes from
+  the site you gave and is kept in memory only; its sign-in is in the Keychain.
 - **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.
 
 It counts against your Claude plan's limits. Claude sees still pictures, not live video, so games and
