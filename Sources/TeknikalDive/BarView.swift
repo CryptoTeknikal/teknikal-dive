@@ -1,3 +1,4 @@
+import DiveCore
 import SwiftUI
 
 enum Brand {
@@ -6,9 +7,10 @@ enum Brand {
 }
 
 struct BarView: View {
-    static let width: CGFloat = 460
+    private static let width: CGFloat = 460
 
     @ObservedObject var model: Model
+    @ObservedObject var settings: Settings
     @State private var typed = ""
     @FocusState private var isTyping: Bool
 
@@ -16,7 +18,7 @@ struct BarView: View {
         VStack(alignment: .leading, spacing: 10) {
             if !model.line.isEmpty {
                 Text(model.line)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
                     .foregroundStyle(model.isProblem ? Color.orange : .white.opacity(0.92))
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -27,7 +29,7 @@ struct BarView: View {
                 microphone
                 TextField("", text: $typed, prompt: Text(hint).foregroundColor(.white.opacity(0.6)))
                     .textFieldStyle(.plain)
-                    .font(.system(size: 14))
+                    .font(.system(size: 14 * scale))
                     .foregroundStyle(.white)
                     .focused($isTyping)
                     .onSubmit(send)
@@ -37,7 +39,7 @@ struct BarView: View {
             }
         }
         .padding(12)
-        .frame(width: BarView.width)
+        .frame(width: BarView.width * scale)
         .background(Brand.card.opacity(0.96), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -46,13 +48,15 @@ struct BarView: View {
         .background(
             GeometryReader { size in
                 Color.clear
-                    .onAppear { model.stage.fit(size.size.height) }
-                    .onChange(of: size.size.height) { model.stage.fit(size.size.height) }
+                    .onAppear { model.stage.fit(size.size) }
+                    .onChange(of: size.size) { model.stage.fit(size.size) }
             }
         )
         .frame(maxHeight: .infinity, alignment: .bottom)
         .environment(\.colorScheme, .dark)
     }
+
+    private var scale: CGFloat { settings.textSize / TextSize.normal }
 
     private var hint: String {
         if model.isHearing { return "Hearing you..." }
@@ -62,9 +66,9 @@ struct BarView: View {
     private var microphone: some View {
         Button(action: model.toggleListening) {
             Image(systemName: model.isListening || model.isHearing ? "mic.fill" : "mic")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 15 * scale, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
+                .frame(width: 34 * scale, height: 34 * scale)
                 .background(model.isListening || model.isHearing ? Brand.blue : .white.opacity(0.12), in: Circle())
                 .overlay(
                     Circle().stroke(Brand.blue.opacity(0.7), lineWidth: 3)
@@ -80,13 +84,13 @@ struct BarView: View {
     private func asking(_ question: String) -> some View {
         HStack(spacing: 8) {
             Text(question)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13 * scale, weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
-            Button("No") { model.answer(false) }.buttonStyle(Pill(color: .white.opacity(0.16)))
-            Button("Allow") { model.answer(true) }.buttonStyle(Pill(color: Brand.blue))
+            Button("No") { model.answer(false) }.buttonStyle(Pill(color: .white.opacity(0.16), scale: scale))
+            Button("Allow") { model.answer(true) }.buttonStyle(Pill(color: Brand.blue, scale: scale))
         }
         .padding(.horizontal, 4)
     }
@@ -94,9 +98,9 @@ struct BarView: View {
     private func small(_ name: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 11 * scale, weight: .bold))
                 .foregroundStyle(.white.opacity(0.8))
-                .frame(width: 26, height: 26)
+                .frame(width: 26 * scale, height: 26 * scale)
                 .background(.white.opacity(0.1), in: Circle())
         }
         .buttonStyle(.plain)
@@ -114,13 +118,14 @@ struct BarView: View {
 
 private struct Pill: ButtonStyle {
     let color: Color
+    let scale: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 13 * scale, weight: .semibold))
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .frame(height: 28)
+            .padding(.horizontal, 14 * scale)
+            .frame(height: 28 * scale)
             .background(color.opacity(configuration.isPressed ? 0.6 : 1), in: Capsule())
     }
 }

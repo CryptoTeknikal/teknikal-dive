@@ -23,8 +23,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = App.editMenu()
-        model.stage.fill(BarView(model: model))
+        NSApp.mainMenu = mainMenu()
+        model.stage.fill(BarView(model: model, settings: settings))
         let hotkey = Hotkey(onPress: { [model] in model.pressed() }, onRelease: { [model] in model.released() })
         self.hotkey = hotkey
         let isHotkeyFree = hotkey.use(settings.hotkey)
@@ -60,17 +60,25 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return all.firstIndex(of: name).flatMap { all.indices.contains($0 + 1) ? all[$0 + 1] : nil }
     }
 
-    private static func editMenu() -> NSMenu {
+    private func mainMenu() -> NSMenu {
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let view = NSMenu(title: "View")
+        for (title, action, keys) in [
+            ("Bigger Text", #selector(biggerText), "+"), ("Bigger Text", #selector(biggerText), "="),
+            ("Smaller Text", #selector(smallerText), "-"),
+        ] {
+            view.addItem(withTitle: title, action: action, keyEquivalent: keys).target = self
+        }
         let main = NSMenu()
         main.addItem(withTitle: "", action: nil, keyEquivalent: "")
-        let holder = main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "")
-        holder.submenu = edit
+        for menu in [edit, view] {
+            main.addItem(withTitle: menu.title, action: nil, keyEquivalent: "").submenu = menu
+        }
         return main
     }
 
@@ -93,6 +101,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func listen() { model.toggleListening() }
     @objc private func showBar() { model.stage.showBar() }
     @objc private func newSession() { model.newSession() }
+    @objc private func biggerText() { settings.textSize = TextSize.bigger(than: settings.textSize) }
+    @objc private func smallerText() { settings.textSize = TextSize.smaller(than: settings.textSize) }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func openSetup() {

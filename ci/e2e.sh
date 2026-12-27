@@ -14,6 +14,9 @@ grant kTCCServicePostEvent
 grant kTCCServiceListenEvent
 sudo killall tccd || true
 
+press() { osascript -e "tell application \"System Events\" to keystroke \"$1\" using command down"; sleep 1; }
+size() { defaults read id.cryptoteknikal.dive textSize; }
+
 server='import http.server as h, socketserver as s; s.TCPServer(("127.0.0.1", 8123), h.SimpleHTTPRequestHandler).serve_forever()'
 (cd ci && python3 -c "$server" >/dev/null 2>&1 &)
 
@@ -44,6 +47,16 @@ screencapture -x "$out/stopped.png"
 osascript -e 'tell application "System Events" to key code 2 using {control down, option down}'
 sleep 1
 screencapture -x "$out/hotkey.png"
+
+swift ci/click_bar.swift
+press =
+[ "$(size)" = 15 ]
+press +
+press +
+[ "$(size)" = 20 ]
+screencapture -x "$out/bigger.png"
+press -
+[ "$(size)" = 17 ]
 
 grep -q "halo dari Teknikal Dive" "$out/textedit.txt"
 grep -q "baris dua 日本" "$out/textedit.txt"
