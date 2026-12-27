@@ -5,18 +5,22 @@ import XCTest
 final class FakeMac: MacControl, @unchecked Sendable {
     private let lock = NSLock()
     private var ran: [Step] = []
+    private var shown: [Step] = []
     private var now = Front(app: "Notes", bundleID: "com.apple.Notes")
     var targets: [Int: Target] = [1: Target(role: "button", label: "New Note"), 2: Target(role: "button", label: "Send")]
     var elements: [Element] = []
     var beforeStep: (@Sendable (Step) async -> Void)?
 
     var steps: [Step] { lock.withLock { ran } }
+    var pointedOut: [Step] { lock.withLock { shown } }
 
     func focus(_ target: Target?) { lock.withLock { now.focused = target } }
 
     func front() async -> Front { lock.withLock { now } }
 
     func target(of step: Step) async -> Target? { step.element.flatMap { targets[$0] } }
+
+    func pointOut(_ step: Step) async { lock.withLock { shown.append(step) } }
 
     func perform(_ step: Step) async throws {
         await beforeStep?(step)
@@ -74,7 +78,8 @@ final class DiveTests: XCTestCase {
         let result = await dive.act(steps([["do": "click", "element": 1], ["do": "type", "text": "kopi"]]))
         XCTAssertEqual(mac.steps.map(\.kind), [.click, .type])
         XCTAssertTrue(result.text.contains("In front: Notes"))
-        XCTAssertTrue(log.events.contains(.doing("Click New Note")))
+        XCTAssertEqual(
+            log.events, [.working, .doing("Click New Note"), .doing("Type \"kopi\""), .thinking])
         await dive.finished("Sudah.")
         XCTAssertEqual(log.events.suffix(2), [.said("Sudah."), .ready])
     }
@@ -105,6 +110,7 @@ final class DiveTests: XCTestCase {
         async let result = dive.act(steps([["do": "click", "element": 2]]))
         await log.wait(for: .asking("Click \"Send\""))
         XCTAssertEqual(mac.steps, [])
+        XCTAssertEqual(mac.pointedOut.map(\.element), [2])
         await dive.say("iya kirim aja")
         _ = await result
         XCTAssertEqual(mac.steps.count, 1)

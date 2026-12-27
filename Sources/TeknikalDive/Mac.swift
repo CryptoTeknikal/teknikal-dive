@@ -8,6 +8,7 @@ actor Mac: MacControl {
     private var shot: Camera.Shot?
     private var awake: Set<pid_t> = []
     private var settle = 0
+    private var loan = CursorLoan()
 
     init(stage: Stage) { self.stage = stage }
 
@@ -27,6 +28,11 @@ actor Mac: MacControl {
         return hit
     }
 
+    func pointOut(_ step: Step) async {
+        guard let point = place(step) else { return }
+        await stage.pointer.glide(to: point)
+    }
+
     func perform(_ step: Step) async throws {
         switch step.kind {
         case .openApp: try await openApp(step.text ?? "")
@@ -34,11 +40,13 @@ actor Mac: MacControl {
         case .click, .doubleClick, .rightClick: try await click(step)
         case .type:
             await stage.giveKeysBack()
+            await hoverOverFocus()
             await hands.type(step.text ?? "")
             settle = 120
         case .key:
             guard let combo = KeyCombo(step.text ?? "") else { throw DiveError("Unknown key \(step.text ?? "")") }
             await stage.giveKeysBack()
+            await hoverOverFocus()
             await hands.press(combo)
             settle = 300
         case .hotkey:
@@ -48,7 +56,9 @@ actor Mac: MacControl {
             settle = 900
         case .scroll:
             let up = step.text?.lowercased().hasPrefix("up") ?? false
-            await hands.scroll(at: place(step) ?? middle(), lines: up ? 16 : -16)
+            let point = place(step) ?? middle()
+            try await lead(to: point)
+            await hands.scroll(at: point, lines: up ? 16 : -16)
             settle = 200
         case .wait:
             let seconds = min(max(Double(step.text ?? "") ?? 1, 0.1), 5)
@@ -59,6 +69,7 @@ actor Mac: MacControl {
     func look(picture wanted: Bool) async -> ScreenState {
         try? await Task.sleep(for: .milliseconds(settle))
         settle = 0
+        if let home = loan.giveBack(now: Hands.cursor) { Hands.putCursor(at: home) }
         let front = await front()
         var reader = await read(within: 0.8)
         for seconds in [1.2, 2.0] where reader.isThin {
@@ -124,12 +135,17 @@ actor Mac: MacControl {
         return shot.area.contains(point) ? point : nil
     }
 
+    private func elementUnderOurs(_ point: CGPoint) -> AXUIElement? {
+        guard let top = AXNode.element(at: point, in: AXUIElementCreateSystemWide()) else { return nil }
+        var owner: pid_t = 0
+        AXUIElementGetPid(top, &owner)
+        guard owner == ProcessInfo.processInfo.processIdentifier else { return top }
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        return AXNode.element(at: point, in: AXUIElementCreateApplication(app.processIdentifier))
+    }
+
     private func hit(_ point: CGPoint) -> Target? {
-        var element: AXUIElement?
-        let everywhere = AXUIElementCreateSystemWide()
-        guard AXUIElementCopyElementAtPosition(everywhere, Float(point.x), Float(point.y), &element) == .success
-        else { return nil }
-        var node = element.flatMap(AXNode.init)
+        var node = elementUnderOurs(point).flatMap(AXNode.init)
         let first = node.map(ScreenReader.target)
         for _ in 0..<4 {
             guard let current = node else { break }
@@ -159,10 +175,12 @@ actor Mac: MacControl {
             throw DiveError(step.element == nil ? "Ask for a picture before using x and y" : "It has no place on the screen")
         }
         let frame = step.element.flatMap(node)?.frame ?? CGRect(x: point.x - 14, y: point.y - 14, width: 28, height: 28)
-        await stage.show(frame)
+        try await lead(to: point, marking: frame)
         await stage.stepAside(true)
+        await stage.pointer.press()
         await hands.click(point, button: step.kind == .rightClick ? .right : .left, times: step.kind == .doubleClick ? 2 : 1)
         await stage.stepAside(false)
+        await stage.pointer.unmark()
         settle = 300
     }
 
@@ -181,6 +199,18 @@ actor Mac: MacControl {
             process.currentDirectoryURL = URL(fileURLWithPath: NSHomeDirectory())
             try process.run()
         }
+    }
+
+    private func lead(to point: CGPoint, marking frame: CGRect? = nil) async throws {
+        await stage.pointer.glide(to: point, marking: frame)
+        guard await stage.pointer.isWorking else { throw DiveError("It was stopped") }
+        loan.take(now: Hands.cursor, to: point)
+    }
+
+    private func hoverOverFocus() async {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return }
+        let focused = AXNode.child(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedUIElementAttribute)
+        if let frame = focused.flatMap(AXNode.init)?.frame { await stage.pointer.hover(over: frame) }
     }
 
     private func openApp(_ name: String) async throws {

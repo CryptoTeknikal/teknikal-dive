@@ -15,6 +15,7 @@ grant kTCCServiceListenEvent
 sudo killall tccd || true
 
 press() { osascript -e "tell application \"System Events\" to keystroke \"$1\" using command down"; sleep 1; }
+mouse() { osascript -l JavaScript -e 'ObjC.import("AppKit"); const p = $.NSEvent.mouseLocation; `${Math.round(p.x)} ${Math.round(p.y)}`'; }
 size() { defaults read id.cryptoteknikal.dive textSize; }
 
 server='import http.server as h, socketserver as s; s.TCPServer(("127.0.0.1", 8123), h.SimpleHTTPRequestHandler).serve_forever()'
@@ -34,6 +35,7 @@ sleep 1
 
 curl -fsS -o /dev/null http://localhost:8123/page.html
 defaults write id.cryptoteknikal.dive claude "$PWD/ci/fake_claude.py"
+before="$(mouse)"
 open "$HOME/Applications/Teknikal Dive.app" --args --say "bikin catatan, terus isi formnya"
 
 for _ in $(seq 90); do
@@ -43,6 +45,7 @@ done
 sleep 2
 screencapture -x "$out/asking.png"
 [ ! -f "$out/sent.txt" ]
+[ "$(mouse)" = "$before" ]
 osascript -e 'tell application "System Events" to key code 53' -e 'delay 0.2' -e 'tell application "System Events" to key code 53'
 for _ in $(seq 10); do
   [ -f "$out/done.txt" ] && break

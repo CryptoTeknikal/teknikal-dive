@@ -59,6 +59,12 @@ struct AXNode {
         return (value as! AXUIElement)
     }
 
+    static func element(at point: CGPoint, in holder: AXUIElement) -> AXUIElement? {
+        var element: AXUIElement?
+        let result = AXUIElementCopyElementAtPosition(holder, Float(point.x), Float(point.y), &element)
+        return result == .success ? element : nil
+    }
+
     private static func point(_ value: AnyObject) -> CGPoint {
         var point = CGPoint.zero
         if CFGetTypeID(value) == AXValueGetTypeID() { AXValueGetValue(value as! AXValue, .cgPoint, &point) }

@@ -18,8 +18,10 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 3. **Talk.** One hotkey, two ways, from any app. A tap, or the mic button in the bar, turns listening
    on: from then on just talk, each pause sends what was said, until a tap turns it off. Holding the
    hotkey listens only while it is held and sends on release. Typing in the bar works too.
-4. **Watch.** The bar shows what was heard, then what is being done, in one line. A highlight marks
-   each spot before it is clicked.
+4. **Watch.** The bar shows what was heard, then what is being done, in one line. A blue
+   cursor of its own, with a label saying what it is doing, glides to each spot before it is
+   clicked or asked about. The user's cursor goes back to where it was after each batch, unless they
+   moved it.
 5. **Steer.** Talk again while it works: the new words go into the same task.
 6. **Take over.** Move the mouse or type in another app and it holds; it carries on when asked.
    Esc twice stops it at once.

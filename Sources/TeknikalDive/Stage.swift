@@ -8,28 +8,22 @@ final class BarPanel: NSPanel {
 
 @MainActor
 final class Stage {
+    let pointer = Pointer()
     private let bar: BarPanel
-    private let ring: NSPanel
-    private let ringView = RingView()
     private var size = CGSize(width: 460, height: 80)
 
     init() {
         bar = BarPanel(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        ring = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        for panel in [bar, ring] {
-            panel.level = .statusBar
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hidesOnDeactivate = false
-            panel.isReleasedWhenClosed = false
-        }
+        bar.level = .statusBar
+        bar.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        bar.isOpaque = false
+        bar.backgroundColor = .clear
+        bar.hidesOnDeactivate = false
+        bar.isReleasedWhenClosed = false
         bar.becomesKeyOnlyIfNeeded = true
         bar.isMovableByWindowBackground = true
-        ring.ignoresMouseEvents = true
-        ring.contentView = ringView
     }
 
     func fill(_ view: some View) {
@@ -78,27 +72,5 @@ final class Stage {
     func stepAside(_ aside: Bool) async {
         bar.ignoresMouseEvents = aside
         if aside { try? await Task.sleep(for: .milliseconds(20)) }
-    }
-
-    func show(_ frame: CGRect) async {
-        let height = NSScreen.screens.first?.frame.height ?? 0
-        let wide = frame.insetBy(dx: -5, dy: -5)
-        ring.setFrame(NSRect(x: wide.minX, y: height - wide.maxY, width: wide.width, height: wide.height), display: true)
-        ring.alphaValue = 1
-        ring.orderFrontRegardless()
-        try? await Task.sleep(for: .milliseconds(110))
-        NSAnimationContext.beginGrouping()
-        NSAnimationContext.current.duration = 0.6
-        ring.animator().alphaValue = 0
-        NSAnimationContext.endGrouping()
-    }
-}
-
-private final class RingView: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 7, yRadius: 7)
-        path.lineWidth = 3
-        NSColor(Brand.blue).setStroke()
-        path.stroke()
     }
 }
