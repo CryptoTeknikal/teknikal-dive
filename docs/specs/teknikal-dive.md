@@ -34,9 +34,13 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 
 9. **Hear the reply.** With "Read replies and questions aloud" on (off at first), ElevenLabs reads each
    reply, and each question that waits for Allow or No until it is answered, in a
-   voice from the user's own account. The mic is deaf meanwhile, so it never takes its own voice for a
-   request; the hotkey, new words or Esc twice cut it short. A button in the bar turns it on and off,
-   and turning it off is silent at once.
+   voice from the user's own account. While listening is on, talking pauses a reply at once. If the
+   voice goes on while the speaker is quiet, it is the user: the reply ends and what was said, first
+   word included, is the next request. If not, it was an echo and the reply goes on. The mic goes
+   through macOS's echo canceller meanwhile, so it never takes its own voice for a request; where that
+   does not start, the mic is deaf until the reply ends. It is always deaf during a question, so an echo
+   can never approve anything. The hotkey, typed words and Esc twice cut both short. A button in the bar
+   turns it on and off, and turning it off is silent at once.
 
 10. **Use my hotkeys.** It knows the hotkeys made with Karabiner-Elements, from the user's own settings
     file, and presses them by name or by keys. Karabiner does not see keys an app presses, so Dive does

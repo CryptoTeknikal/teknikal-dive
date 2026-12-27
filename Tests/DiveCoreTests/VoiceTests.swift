@@ -7,6 +7,7 @@ final class VoiceTests: XCTestCase {
         let request = try Voice(id: "v-1", name: "Eric").request("Sudah \"beres\".", "k-1", "id")
         let body = try JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: String]
         XCTAssertEqual(request.url?.path, "/v1/text-to-speech/v-1/stream")
+        XCTAssertEqual(request.url?.query, "output_format=pcm_24000")
         XCTAssertEqual(request.value(forHTTPHeaderField: "xi-api-key"), "k-1")
         XCTAssertEqual(body, ["text": "Sudah \"beres\".", "model_id": "eleven_v4_turbo", "language_code": "id"])
     }
@@ -39,8 +40,8 @@ final class VoiceTests: XCTestCase {
         XCTAssertTrue(voices.contains(Voice.first), "\(voices)")
         let start = Date()
         let sound = try await Voice.first.sound(of: "Oke, sudah beres.", key: key, language: "id")
-        print("sound", sound.count, "bytes in", Date().timeIntervalSince(start))
-        XCTAssertGreaterThan(sound.count, 5000)
+        print("sound", sound.count, "samples in", Date().timeIntervalSince(start))
+        XCTAssertGreaterThan(sound.count, Voice.sampleRate / 2)
         do {
             _ = try await Voice.first.sound(of: "x", key: "wrong")
             XCTFail("A wrong key was accepted")

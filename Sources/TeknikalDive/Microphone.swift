@@ -1,35 +1,104 @@
 import AVFoundation
+import CoreAudio
 import DiveCore
 
-final class Microphone: @unchecked Sendable {
+@MainActor
+final class Microphone {
     let frames: AsyncStream<[Int16]>
     private let sink: AsyncStream<[Int16]>.Continuation
-    private let engine = AVAudioEngine()
-    private let format = AVAudioFormat(
-        commonFormat: .pcmFormatInt16, sampleRate: Double(UtteranceDetector.sampleRate), channels: 1, interleaved: true)!
-    private var rest: [Int16] = []
     private var isWanted = false
-    private var watcher: NSObjectProtocol?
+    private var plain: PlainMicrophone?
+    private var duplex: Duplex?
+    private var opening: Task<Duplex?, Never>?
+    private var closing: Task<Void, Never>?
 
     init() {
         (frames, sink) = AsyncStream.makeStream(of: [Int16].self)
-        watcher = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
-        ) { [weak self] _ in
-            guard let self, self.isWanted else { return }
-            self.tearDown()
-            try? self.setUp()
+        for selector in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDefaultOutputDevice] {
+            var choice = AudioObjectPropertyAddress(
+                mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &choice, .main) { [weak self] _, _ in
+                Task { @MainActor [weak self] in try? await self?.rest() }
+            }
         }
     }
 
-    func start() throws {
+    var isCancellingEcho: Bool { duplex != nil }
+
+    func start() async throws {
         guard !isWanted else { return }
-        try setUp()
         isWanted = true
+        do { try await usePlain() } catch {
+            isWanted = false
+            throw error
+        }
     }
 
     func stop() {
         isWanted = false
+        plain = nil
+        hangUp()
+    }
+
+    @discardableResult
+    func cancelEcho() async -> Duplex? {
+        guard isWanted else { return nil }
+        if let duplex { return duplex }
+        let mine = opening ?? Task.detached(priority: .userInitiated) { [sink] in try? Duplex { sink.yield($0) } }
+        opening = mine
+        let opened = await mine.value
+        guard opening == mine else { return duplex }
+        opening = nil
+        guard isWanted, let opened else {
+            opened?.close()
+            return nil
+        }
+        opened.listen()
+        plain = nil
+        duplex = opened
+        return opened
+    }
+
+    func rest() async throws {
+        guard duplex != nil else { return }
+        hangUp()
+        try await usePlain()
+    }
+
+    private func usePlain() async throws {
+        await closing?.value
+        guard isWanted, plain == nil, duplex == nil else { return }
+        plain = try PlainMicrophone { [sink] in sink.yield($0) }
+    }
+
+    private func hangUp() {
+        guard let ended = duplex else { return }
+        duplex = nil
+        closing = Task.detached(priority: .userInitiated) { ended.close() }
+    }
+}
+
+final class PlainMicrophone: @unchecked Sendable {
+    private let engine = AVAudioEngine()
+    private let format = AVAudioFormat(
+        commonFormat: .pcmFormatInt16, sampleRate: Double(UtteranceDetector.sampleRate), channels: 1, interleaved: true)!
+    private let onFrame: @Sendable ([Int16]) -> Void
+    private var rest: [Int16] = []
+    private var watcher: NSObjectProtocol?
+
+    init(onFrame: @escaping @Sendable ([Int16]) -> Void) throws {
+        self.onFrame = onFrame
+        try setUp()
+        watcher = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+        ) { [weak self] _ in
+            self?.tearDown()
+            try? self?.setUp()
+        }
+    }
+
+    deinit {
+        if let watcher { NotificationCenter.default.removeObserver(watcher) }
         tearDown()
     }
 
@@ -68,7 +137,7 @@ final class Microphone: @unchecked Sendable {
         guard let samples = output.int16ChannelData?[0] else { return }
         rest += UnsafeBufferPointer(start: samples, count: Int(output.frameLength))
         while rest.count >= UtteranceDetector.frame {
-            sink.yield(Array(rest.prefix(UtteranceDetector.frame)))
+            onFrame(Array(rest.prefix(UtteranceDetector.frame)))
             rest.removeFirst(UtteranceDetector.frame)
         }
     }

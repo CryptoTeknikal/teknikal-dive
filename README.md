@@ -54,8 +54,10 @@ password fields.
 
 It answers in the bar. Press the speaker there, or turn on "Read replies and questions aloud" in
 Settings, to also hear it, and what it asks before you press Allow or No, in a voice you pick
-from your ElevenLabs account. While it talks the mic does not listen, so it never hears itself: tap
-the hotkey to cut in.
+from your ElevenLabs account. While it is listening, start talking during a reply and it goes quiet at
+once and takes what you say. macOS's own echo canceller, the one calls use, keeps it from hearing
+itself. During a question the mic does not listen, so an echo can never say yes for you: press Allow or
+No, or tap the hotkey to cut in.
 
 If you would rather watch than press Allow, press the hand in the bar, or turn off "Ask before it
 sends, deletes or pays" in Settings. Everything then runs at once, also what cannot be undone. Moving the mouse still holds it,

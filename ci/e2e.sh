@@ -33,7 +33,9 @@ cp ci/karabiner.json "$HOME/.config/karabiner/karabiner.json"
 (python3 ci/brain.py >/dev/null 2>&1 &)
 defaults write id.cryptoteknikal.dive brain "http://localhost:8124"
 
-swift test
+ci/drivers.sh
+swiftc ci/room.swift -o "$tools/room"
+DIVE_ROOM="$tools/room" swift test
 defaults write id.cryptoteknikal.dive readsAloud -bool true
 ./build.sh
 sleep 4

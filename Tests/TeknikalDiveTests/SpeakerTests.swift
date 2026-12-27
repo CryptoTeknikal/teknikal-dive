@@ -6,13 +6,12 @@ import XCTest
 
 @MainActor
 final class SpeakerTests: XCTestCase {
-    private func tone(_ seconds: Double) -> Data {
-        let count = Int(seconds * Double(UtteranceDetector.sampleRate))
-        return Speech.wav((0..<count).map { Int16(sin(Double($0) * 0.17) * 3000) })
+    private func tone(_ seconds: Double) -> [Int16] {
+        (0..<Int(seconds * Double(Voice.sampleRate))).map { Int16(sin(Double($0) * 0.11) * 3000) }
     }
 
     private func speaker() throws -> (Speaker, () -> [Bool]) {
-        guard let player = try? AVAudioPlayer(data: tone(0.1)), player.play() else { throw XCTSkip("No sound output here") }
+        guard let player = try? AVAudioPlayer(data: Speech.wav(tone(0.1), rate: Voice.sampleRate)), player.play() else { throw XCTSkip("No sound output here") }
         let speaker = Speaker()
         let seen = Seen()
         speaker.onChange = { seen.all.append($0) }
