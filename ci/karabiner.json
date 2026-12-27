@@ -1,0 +1,28 @@
+{
+  "profiles": [
+    {
+      "selected": true,
+      "complex_modifications": {
+        "rules": [
+          {
+            "description": "Layer and a mark",
+            "manipulators": [
+              {
+                "type": "basic",
+                "from": { "key_code": "caps_lock" },
+                "to": [{ "set_variable": { "name": "layer", "value": 1 } }]
+              },
+              {
+                "type": "basic",
+                "description": "Caps Lock + J: leaves a mark",
+                "conditions": [{ "type": "variable_if", "name": "layer", "value": 1 }],
+                "from": { "key_code": "j" },
+                "to": [{ "shell_command": "touch /tmp/dive-e2e/hotkey-ran" }]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

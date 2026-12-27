@@ -6,6 +6,7 @@ public struct AskFirst: Sendable {
     public func reason(for step: Step, target: Target?, front: Front) -> String? {
         if let ask = step.ask { return ask }
         if step.isPointed { return clickReason(target) }
+        if step.kind == .hotkey { return hotkeyReason(step, target) }
         guard step.kind == .type || step.kind == .key else { return nil }
         if let combo = KeyCombo(step.text ?? ""), step.kind == .key, let reason = keyReason(combo, front) {
             return reason
@@ -18,6 +19,11 @@ public struct AskFirst: Sendable {
         let words = AskFirst.words(target.label)
         guard words.count <= 6, words.contains(where: AskFirst.risky.contains) else { return nil }
         return "Click \"\(target.label)\""
+    }
+
+    private func hotkeyReason(_ step: Step, _ target: Target?) -> String? {
+        guard let target, AskFirst.words(target.label).contains(where: AskFirst.risky.contains) else { return nil }
+        return Narration.of(step, target)
     }
 
     private func keyReason(_ combo: KeyCombo, _ front: Front) -> String? {

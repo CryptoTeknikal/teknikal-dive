@@ -9,6 +9,7 @@ public struct Step: Equatable, Sendable {
         case rightClick = "right_click"
         case type
         case key
+        case hotkey
         case scroll
         case wait
     }

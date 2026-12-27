@@ -20,6 +20,10 @@ size() { defaults read id.cryptoteknikal.dive textSize; }
 server='import http.server as h, socketserver as s; s.TCPServer(("127.0.0.1", 8123), h.SimpleHTTPRequestHandler).serve_forever()'
 (cd ci && python3 -c "$server" >/dev/null 2>&1 &)
 
+defaults write -g NSAutomaticSpellingCorrectionEnabled -bool false
+mkdir -p "$HOME/.config/karabiner"
+cp ci/karabiner.json "$HOME/.config/karabiner/karabiner.json"
+
 swift test
 defaults write id.cryptoteknikal.dive readsAloud -bool true
 ./build.sh
@@ -76,5 +80,7 @@ grep -q "halo dari Teknikal Dive" "$out/textedit.txt"
 grep -q "baris dua 日本" "$out/textedit.txt"
 grep -q 'Budi' "$out/form.txt"
 grep -q "The user stopped this" "$out/sent.txt"
+grep -q "Caps Lock + J: leaves a mark" "$out/prompt.txt"
+[ -f /tmp/dive-e2e/hotkey-ran ]
 ! grep -q "TERKIRIM" "$out"/*.txt
 echo "End to end: passed"

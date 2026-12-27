@@ -23,12 +23,17 @@ public actor ClaudeSession: Brain {
         public var model: String
         public var effort: String
         public var netcat: String
+        public var about: String
 
-        public init(claude: String, model: String, effort: String = "low", netcat: String = "/usr/bin/nc") {
+        public init(
+            claude: String, model: String, effort: String = "low", netcat: String = "/usr/bin/nc",
+            about: String = ""
+        ) {
             self.claude = claude
             self.model = model
             self.effort = effort
             self.netcat = netcat
+            self.about = about
         }
     }
 
@@ -98,7 +103,7 @@ public actor ClaudeSession: Brain {
             "--model", options.model, "--effort", options.effort, "--tools", "", "--strict-mcp-config",
             "--mcp-config", String(decoding: config, as: UTF8.self),
             "--allowedTools", "mcp__\(Tool.server)__\(Tool.name)", "--setting-sources", "",
-            "--system-prompt", Tool.prompt, "--no-session-persistence",
+            "--system-prompt", Tool.prompt + options.about, "--no-session-persistence",
         ]
     }
 

@@ -172,7 +172,8 @@ public actor Dive {
         if phase == .holding { await withCheckedContinuation { holders.append($0) } }
         if turn != mine { return Dive.stopped }
         if !unheard.isEmpty { return "Paused before \(Narration.of(step, nil)): the user spoke." }
-        let target = step.isPointed || step.kind == .scroll ? await mac.target(of: step) : nil
+        let hasTarget = step.isPointed || step.kind == .scroll || step.kind == .hotkey
+        let target = hasTarget ? await mac.target(of: step) : nil
         if step.element != nil, target == nil { return "Element \(step.element ?? 0) is not there any more." }
         let front = await mac.front()
         if step.writes, front.focused?.isSecure == true {

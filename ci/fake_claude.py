@@ -49,6 +49,7 @@ def scenario(tool, said):
     write = [{"do": "open_app", "text": "TextEdit"}, {"do": "key", "text": "cmd+n"}, {"do": "wait", "text": "1"}]
     screen = tool.act("textedit", [*write, {"do": "type", "text": "halo dari Teknikal Dive\nbaris dua 日本"}])
     tool.act("click", [{"do": "click", "element": number(screen, "textarea")}, {"do": "type", "text": "!"}])
+    tool.act("hotkey", [{"do": "hotkey", "text": "caps lock + j"}])
     page = tool.act("page", [{"do": "open_url", "text": "localhost:8123/page.html"}, {"do": "wait", "text": "4"}], True)
     for _ in range(5):
         if "Nama" in page:
@@ -61,6 +62,8 @@ def scenario(tool, said):
 def main():
     if "auth" in sys.argv:
         return print(json.dumps({"loggedIn": True}))
+    with open(f"{OUT}/prompt.txt", "w") as file:
+        file.write(sys.argv[sys.argv.index("--system-prompt") + 1])
     tool = Tool(sys.argv[sys.argv.index("--mcp-config") + 1])
     for line in sys.stdin:
         message = json.loads(line)
