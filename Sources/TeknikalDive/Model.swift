@@ -157,13 +157,15 @@ final class Model: ObservableObject {
         brain.refreshIfOld()
         await session?.end()
         let folder = FileManager.default.temporaryDirectory
+        var recall: (@Sendable (String) async -> String)?
+        if knows { recall = { [weak self] about in await self?.lookUp(about) ?? "" } }
         let made = ClaudeSession(
             options: .init(claude: path, model: settings.model, about: About.text(hotkeys: HotkeyFile.read(), brain: brain.text)),
             folder: folder,
             act: { [weak self] arguments in
                 await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")
             },
-            recall: knows ? { [weak self] about in await self?.lookUp(about) ?? "" } : nil,
+            recall: recall,
             onEvent: { [weak self] event in
                 switch event {
                 case .finished(let text): await self?.dive?.finished(text)

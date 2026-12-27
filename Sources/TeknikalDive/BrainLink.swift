@@ -13,7 +13,7 @@ final class BrainLink: ObservableObject {
     private(set) var text = ""
     private let settings: Settings
     private let signIn = SignIn()
-    private let turns = TurnLog(file: turnsFile)
+    private let turns = TurnLog(file: BrainLink.turnsFile)
     private var askedAt = Date.distantPast
 
     init(settings: Settings) { self.settings = settings }
