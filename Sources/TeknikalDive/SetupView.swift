@@ -59,6 +59,7 @@ struct SetupView: View {
                             }
                         }
                     }
+                    if brain.status == .known { Toggle("Learn from what you ask it", isOn: $settings.learns) }
                 }
             }
             Section("Speech") {
@@ -155,7 +156,7 @@ struct SetupView: View {
         switch brain.status {
         case .off, .signedOut: return "Not signed in"
         case .checking: return "Checking..."
-        case .known: return "Connected: it knows you from the first word"
+        case .known: return "Connected: it knows you and looks up the rest"
         case .nothingYet: return "Signed in, but there is nothing in it yet"
         case .unreachable: return "Could not reach it"
         case .failed(let problem): return problem

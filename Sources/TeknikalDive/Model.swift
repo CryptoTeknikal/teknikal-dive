@@ -30,6 +30,7 @@ final class Model: ObservableObject {
     private var dive: Dive?
     private var session: ClaudeSession?
     private var sessionModel = ""
+    private var sessionKnows = false
     private var lastUse = Date()
     private var pressedAt: Date?
     private let speech: OSAllocatedUnfairLock<SpeechOptions>
@@ -147,7 +148,9 @@ final class Model: ObservableObject {
     }
 
     private func current() async -> ClaudeSession? {
-        let isStale = Date().timeIntervalSince(lastUse) > Model.freshFor || sessionModel != settings.model
+        let knows = brain.status == .known
+        let isStale =
+            Date().timeIntervalSince(lastUse) > Model.freshFor || sessionModel != settings.model || sessionKnows != knows
         lastUse = Date()
         if let session, !isStale || isBusy { return session }
         guard let path = await ClaudeCode.find(settings.claudePath) else { return nil }
@@ -160,6 +163,7 @@ final class Model: ObservableObject {
             act: { [weak self] arguments in
                 await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")
             },
+            recall: knows ? { [weak self] about in await self?.lookUp(about) ?? "" } : nil,
             onEvent: { [weak self] event in
                 switch event {
                 case .finished(let text): await self?.dive?.finished(text)
@@ -168,10 +172,19 @@ final class Model: ObservableObject {
             })
         session = made
         sessionModel = settings.model
-        dive = Dive(mac: mac, brain: made, asksFirst: { [settings] in await settings.asksFirst }) { event in
+        sessionKnows = knows
+        dive = Dive(
+            mac: mac, brain: made, asksFirst: { [settings] in await settings.asksFirst },
+            onTurn: { turn in Task { @MainActor [weak self] in self?.brain.learn(turn) } }
+        ) { event in
             DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.show(event) } }
         }
         return made
+    }
+
+    private func lookUp(_ about: String) async -> String {
+        if isBusy { tell("Looking up \(about)") }
+        return await brain.recall(about)
     }
 
     private func show(_ event: DiveEvent) {

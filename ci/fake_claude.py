@@ -46,6 +46,8 @@ def number(screen, *words):
 def scenario(tool, said):
     with open(f"{OUT}/said.txt", "w") as file:
         file.write(said)
+    with open(f"{OUT}/recall.txt", "w") as file:
+        file.write(tool.ask("tools/call", {"name": "recall", "arguments": {"about": "teh"}})["content"][0]["text"])
     write = [{"do": "open_app", "text": "TextEdit"}, {"do": "key", "text": "cmd+n"}, {"do": "wait", "text": "1"}]
     screen = tool.act("textedit", [*write, {"do": "type", "text": "halo dari Teknikal Dive\nbaris dua 日本"}])
     tool.act("click", [{"do": "click", "element": number(screen, "textarea")}, {"do": "type", "text": "!"}])

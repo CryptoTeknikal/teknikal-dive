@@ -23,6 +23,10 @@ final class BrainSiteTests: XCTestCase {
     func testASiteThatIsNotThereIsUnreachable() async throws {
         let answer = await BrainSite("http://127.0.0.1:9")?.ask(token: "t")
         XCTAssertEqual(answer, .unreachable)
+        let found = await BrainSite("http://127.0.0.1:9")?.recall("budi", token: "t")
+        XCTAssertNil(found)
+        let kept = await BrainSite("http://127.0.0.1:9")?.keep([Turn(said: "halo")], token: "t")
+        XCTAssertEqual(kept, .later)
     }
 
     func testAgainstARealSite() async throws {
@@ -35,6 +39,12 @@ final class BrainSiteTests: XCTestCase {
         XCTAssertTrue(text.hasPrefix("## Who"))
         let forged = await site.ask(token: token + "x")
         XCTAssertEqual(forged, .signedOut)
+        let found = await site.recall(environment["DIVE_BRAIN_ABOUT"] ?? "farhan", token: token)
+        XCTAssertFalse(try XCTUnwrap(found).isEmpty)
+        let refused = await site.keep([], token: token)
+        XCTAssertEqual(refused, .kept)
+        let unsigned = await site.keep([Turn(said: "halo")], token: token + "x")
+        XCTAssertEqual(unsigned, .later)
         do {
             _ = try await site.token(code: "made-up", verifier: "made-up")
             XCTFail("Expected a refusal")
