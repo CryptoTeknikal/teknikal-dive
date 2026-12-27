@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 import json
+import os
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TURNS = "/tmp/dive-e2e/turns.jsonl"
+ASK = "/tmp/dive-e2e/ask.json"
+REPORTS = "/tmp/dive-e2e/reports.jsonl"
 SITE = "http://localhost:8124"
+answers = []
 
 
 class Brain(BaseHTTPRequestHandler):
@@ -18,7 +23,19 @@ class Brain(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.signed_in() and self.path == "/api/brain":
             return self.answer(200, "## Who\nBudi, likes tea\n")
+        if self.signed_in() and self.path == "/api/brain/asks":
+            return self.answer(200, json.dumps({"orders": self.orders()}))
         self.answer(401)
+
+    def orders(self):
+        if os.path.exists(ASK):
+            with open(ASK) as file:
+                asked = json.load(file)
+            os.remove(ASK)
+            return [asked]
+        if not answers:
+            time.sleep(1)
+        return [answers.pop()] if answers else []
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -26,6 +43,12 @@ class Brain(BaseHTTPRequestHandler):
             return self.answer(403)
         if self.path == "/api/brain/recall":
             return self.answer(200, f"[Notes] minum, 2026-12-27\nBudi likes jasmine, asked about {body['question']}")
+        if self.path.startswith("/api/brain/asks/"):
+            with open(REPORTS, "a") as file:
+                file.write(json.dumps(body, sort_keys=True) + "\n")
+            if body["state"] == "asking":
+                answers.append({"id": self.path.split("/")[-1], "do": "answer", "question": body["question"], "yes": True})
+            return self.answer(200, "{}")
         with open(TURNS, "a") as file:
             file.writelines(json.dumps(turn, sort_keys=True) + "\n" for turn in body["turns"])
         self.answer(200, "{}")

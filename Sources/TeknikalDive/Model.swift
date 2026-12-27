@@ -25,6 +25,7 @@ final class Model: ObservableObject {
     let stage = Stage()
     private let microphone = Microphone()
     private let speaker = Speaker()
+    private var assistant: AssistantLink!
     private lazy var mac = Mac(stage: stage)
     private var listener: Listener!
     private var dive: Dive?
@@ -44,6 +45,7 @@ final class Model: ObservableObject {
         listener = Listener(
             makeEar: { Speech.ear(speech.withLock { $0 }) },
             onEvent: { [weak self] in await self?.heard($0) })
+        assistant = AssistantLink(brain: brain, settings: settings, model: self)
         speaker.onChange = { [weak self] in self?.isSpeaking = $0 }
         watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { _ in
             let options = settings.speech
@@ -78,11 +80,21 @@ final class Model: ObservableObject {
         }
     }
 
+    var isInUse: Bool { isBusy || isHearing || pressedAt != nil || Hands.quietFor < 3 }
+
+    func take(_ ask: Ask) async -> String? {
+        guard Permission.control.isGiven else { return "Teknikal Dive is not allowed to control this Mac yet." }
+        guard await current() != nil else { return "Claude Code was not found on this Mac." }
+        stage.showBar()
+        tell("\(ask.from): \(ask.said)")
+        await stage.giveKeysBack()
+        return await dive?.take(ask) == true ? nil : "Teknikal Dive is busy with something else."
+    }
+
     func answer(_ yes: Bool) { Task { await dive?.answer(yes) } }
     func stop() {
         speaker.stop()
-        guard isBusy else { return }
-        tell("Stopped")
+        if isBusy { tell("Stopped") }
         Task { await dive?.stop() }
     }
     func carryOn() { Task { await dive?.resume() } }
@@ -177,11 +189,15 @@ final class Model: ObservableObject {
         sessionKnows = knows
         dive = Dive(
             mac: mac, brain: made, asksFirst: { [settings] in await settings.asksFirst },
-            onTurn: { turn in Task { @MainActor [weak self] in self?.brain.learn(turn) } }
+            onTurn: { turn in Task { @MainActor [weak self] in self?.ended(turn) } }
         ) { event in
             DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.show(event) } }
         }
         return made
+    }
+
+    private func ended(_ turn: Turn) {
+        if turn.ask == nil { brain.learn(turn) } else { assistant.ended(turn) }
     }
 
     private func lookUp(_ about: String) async -> String {
@@ -190,6 +206,7 @@ final class Model: ObservableObject {
     }
 
     private func show(_ event: DiveEvent) {
+        assistant.saw(event)
         stage.pointer.follow(event, textSize: settings.textSize)
         if question != nil { speaker.stop() }
         question = nil
@@ -213,6 +230,7 @@ final class Model: ObservableObject {
         case .said(let text):
             tell(text)
             if settings.readsAloud { readAloud(text) }
+        case .reported(let text): tell(text)
         case .failed(let text): tell(problem: text)
         }
     }

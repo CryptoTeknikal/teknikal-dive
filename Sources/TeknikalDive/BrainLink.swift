@@ -69,6 +69,16 @@ final class BrainLink: ObservableObject {
         return found.isEmpty ? "Nothing about that in the brain." : found
     }
 
+    func orders() async -> [Order]? {
+        guard let site, let token else { return nil }
+        return await site.orders(token: token)
+    }
+
+    func report(_ report: Report, on ask: String) async -> BrainSite.Kept {
+        guard let site, let token else { return .refused }
+        return await site.report(report, on: ask, token: token)
+    }
+
     func learn(_ turn: Turn) {
         guard settings.learns, status == .known else { return }
         Task {

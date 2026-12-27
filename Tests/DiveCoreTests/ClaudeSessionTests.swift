@@ -118,7 +118,7 @@ final class ClaudeSessionTests: XCTestCase {
                 case .failed(let text): await link.dive?.failed(text)
                 }
             })
-        let dive = Dive(mac: mac, brain: session, answerTime: .milliseconds(200)) { log.add($0) }
+        let dive = Dive(mac: mac, brain: session, answerTime: .milliseconds(200), askerTime: .milliseconds(200)) { log.add($0) }
         await link.set(dive)
         return (dive, session)
     }
@@ -139,6 +139,27 @@ final class ClaudeSessionTests: XCTestCase {
         await session.end()
         XCTAssertTrue(mac.steps.contains { $0.text?.lowercased().contains("beli kopi") == true })
         XCTAssertTrue(mac.steps.contains { $0.text?.contains("Budi") == true })
+    }
+
+    func testRealClaudeAnswersTheAssistantInFull() async throws {
+        let mac = FakeMac()
+        mac.elements = [
+            Element(id: 1, target: Target(role: "text", label: "Belanja: kopi 2, teh 5, gula 1")),
+            Element(id: 2, target: Target(role: "button", label: "Send")),
+        ]
+        let log = Log()
+        let (dive, session) = try await realDive(mac, log)
+        for said in ["Baca catatan belanja yang kebuka, kasih tau semua isinya sama jumlahnya", "Kirim catatan itu, pencet Send"] {
+            let before = log.events.count
+            _ = await dive.take(Ask(id: said, from: "F - Assistant", said: said))
+            await eventually("the end of \(said)") { log.events.count > before && log.events.last == .ready }
+        }
+        print(log.events)
+        await session.end()
+        let reported = log.events.compactMap { if case .reported(let text) = $0 { text } else { nil } }
+        XCTAssertTrue(["kopi", "teh", "gula", "5"].allSatisfy { reported.first?.contains($0) == true })
+        XCTAssertTrue(log.events.contains { if case .asking = $0 { true } else { false } })
+        XCTAssertFalse(mac.steps.contains { $0.element == 2 })
     }
 
     func testRealClaudeLeavesOtherTalkAndScreenOrdersAlone() async throws {
