@@ -1,16 +1,15 @@
 import AppKit
+import DiveCore
 import SwiftUI
-
-final class BarPanel: NSPanel {
-    var takesKeys = true
-    override var canBecomeKey: Bool { takesKeys }
-}
 
 @MainActor
 final class Stage {
     let pointer = Pointer()
     private let bar: BarPanel
     private var size = CGSize(width: 460, height: 80)
+    private var place: BarPlace?
+    private var isDragging = false
+    private let store = UserDefaults.standard
 
     init() {
         bar = BarPanel(
@@ -23,7 +22,11 @@ final class Stage {
         bar.hidesOnDeactivate = false
         bar.isReleasedWhenClosed = false
         bar.becomesKeyOnlyIfNeeded = true
-        bar.isMovableByWindowBackground = true
+        bar.onDrag = { [weak self] in self?.drag($0) }
+        bar.onDrop = { [weak self] in self?.drop() }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.settle() } }
     }
 
     func fill(_ view: some View) {
@@ -35,29 +38,40 @@ final class Stage {
     func fit(_ wanted: CGSize) {
         guard wanted.height > 0 else { return }
         size = wanted
-        var frame = bar.frame
-        let isWidthNew = abs(frame.width - size.width) > 0.5
-        guard isWidthNew || abs(frame.height - size.height) > 0.5 else { return }
-        frame.origin.x += (frame.width - size.width) / 2
-        frame.size = size
-        if isWidthNew, let screen = (bar.screen ?? NSScreen.main)?.visibleFrame {
-            frame.origin.x = max(screen.minX, min(frame.minX, screen.maxX - size.width))
-        }
-        bar.setFrame(frame, display: true)
+        settle()
     }
 
     func showBar() {
         guard !bar.isVisible else { return }
-        if let screen = NSScreen.main?.visibleFrame, !bar.setFrameUsingName("bar") {
-            bar.setFrameOrigin(NSPoint(x: screen.midX - bar.frame.width / 2, y: screen.minY + 24))
+        if place == nil {
+            let saved = store.array(forKey: "barPlace") as? [Double]
+            place = saved.flatMap { BarPlace($0) } ?? NSScreen.main.map { BarPlace(firstOn: $0.visibleFrame) }
         }
-        fit(size)
+        settle()
         bar.orderFrontRegardless()
     }
 
-    func hideBar() {
-        bar.saveFrame(usingName: "bar")
-        bar.orderOut(nil)
+    func hideBar() { bar.orderOut(nil) }
+
+    private func settle() {
+        guard let place else { return }
+        let frame =
+            isDragging ? place.frame(size) : place.frame(size, keptOn: NSScreen.screens.map(\.visibleFrame))
+        if frame != bar.frame { bar.setFrame(frame, display: true) }
+    }
+
+    private func drag(_ moved: CGVector) {
+        if !isDragging { place = BarPlace(bar.frame) }
+        isDragging = true
+        place = place?.moved(right: moved.dx, up: moved.dy)
+        settle()
+    }
+
+    private func drop() {
+        isDragging = false
+        settle()
+        place = BarPlace(bar.frame)
+        store.set(place?.saved, forKey: "barPlace")
     }
 
     func giveKeysBack() async {

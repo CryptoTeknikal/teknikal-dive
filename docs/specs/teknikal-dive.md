@@ -40,6 +40,11 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
     file, and presses them by name or by keys. Karabiner does not see keys an app presses, so Dive does
     what the rule does: the rule's own command, or the keys it sends.
 
+11. **Move the bar.** Drag it from anywhere on it, buttons and field too: a press that moves 4 points is
+    a drag, anything less is a click. Text being edited still selects. The bar stays whole on the
+    nearest screen and is where it was left after a restart. It grows up as text comes in, or down
+    when there is no room above.
+
 ## Out of scope (v1)
 
 - Windows, Linux, iPhone.

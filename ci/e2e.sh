@@ -17,6 +17,11 @@ sudo killall tccd || true
 press() { osascript -e "tell application \"System Events\" to keystroke \"$1\" using command down"; sleep 1; }
 mouse() { osascript -l JavaScript -e 'ObjC.import("AppKit"); const p = $.NSEvent.mouseLocation; `${Math.round(p.x)} ${Math.round(p.y)}`'; }
 size() { defaults read id.cryptoteknikal.dive textSize; }
+drag() { "$tools/drag_bar" $1 "$2" "$3" | tee -a "$out/drags.log"; }
+tools="$(mktemp -d)"
+swiftc ci/drag_bar.swift -o "$tools/drag_bar" &
+dragger=$!
+place() { defaults read id.cryptoteknikal.dive barPlace | tr -d ' \n'; }
 
 server='import http.server as h, socketserver as s; s.TCPServer(("127.0.0.1", 8123), h.SimpleHTTPRequestHandler).serve_forever()'
 (cd ci && python3 -c "$server" >/dev/null 2>&1 &)
@@ -56,7 +61,8 @@ osascript -e 'tell application "System Events" to key code 2 using {control down
 sleep 1
 screencapture -x "$out/hotkey.png"
 
-swift ci/click_bar.swift
+wait "$dragger"
+drag "230 29" 0 0
 press =
 [ "$(size)" = 15 ]
 press +
@@ -65,6 +71,24 @@ press +
 screencapture -x "$out/bigger.png"
 press -
 [ "$(size)" = 17 ]
+
+for spot in "5 29" "35 35" "300 35" "-29 35" "20 85"; do
+  [ "$(drag "$spot" -60 90)" = "-60 90" ]
+done
+press +
+[ "$(size)" = 20 ]
+press -
+screencapture -x "$out/dragged.png"
+osascript -e 'tell application "System Events" to keystroke "halo"'
+[ "$(drag "110 35" -34 0)" = "0 0" ]
+screencapture -x "$out/selected.png"
+osascript -e 'tell application "System Events" to key code 51 using command down'
+drag "5 29" -900 -900
+screencapture -x "$out/corner.png"
+drag "5 29" 300 2000
+screencapture -x "$out/top.png"
+kept="$(place)"
+[ -n "$kept" ]
 
 pkill -x TeknikalDive
 mkdir "$out/asked"
@@ -76,6 +100,9 @@ for _ in $(seq 60); do
   sleep 1
 done
 screencapture -x "$out/unasked.png"
+[ "$(place)" = "$kept" ]
+[ "$(drag "5 29" 0 0)" = "0 0" ]
+[ "$(drag "-29 35" 0 0)" = "gone" ]
 grep -q "TERKIRIM" "$out/sent.txt"
 out="$out/asked"
 
