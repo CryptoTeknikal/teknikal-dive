@@ -58,11 +58,14 @@ final class ComputerTests: XCTestCase {
 
     func testStartDoesNotTakeWhatIsForAnApp() async throws {
         let computer = try onDesktop()
-        try await computer.perform(Step(.key, text: "ctrl+escape"))
-        try await Task.sleep(for: .seconds(2))
         try await computer.perform(Step(.openApp, text: "Notepad"))
-        let front = await computer.front()
-        XCTAssertEqual(front.bundleID, "notepad.exe")
+        for turn in 1...5 {
+            try await computer.perform(Step(.key, text: "ctrl+escape"))
+            try await Task.sleep(for: .milliseconds(turn * 400))
+            try await computer.perform(Step(.openApp, text: "Notepad"))
+            let front = await computer.front()
+            XCTAssertEqual(front.bundleID, "notepad.exe", "turn \(turn)")
+        }
     }
 
     func testFillsAFormInEdge() async throws {

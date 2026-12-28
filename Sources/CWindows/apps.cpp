@@ -68,6 +68,11 @@ bool apps_show(const char *id) {
     return SetForegroundWindow(window);
 }
 
+bool apps_is_front(const char *id) {
+    HWND window = (HWND)(uintptr_t)strtoull(id, nullptr, 10);
+    return GetAncestor(GetForegroundWindow(), GA_ROOTOWNER) == GetAncestor(window, GA_ROOTOWNER);
+}
+
 bool apps_open(const char *address) {
     claim_foreground();
     return (INT_PTR)ShellExecuteW(nullptr, L"open", wide(address).c_str(), nullptr, nullptr, SW_SHOWNORMAL) > 32;

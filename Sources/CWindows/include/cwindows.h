@@ -71,6 +71,7 @@ void apps_list(void *context, OnApp on_app);
 void apps_running(void *context, OnApp on_app);
 bool apps_start(const char *id);
 bool apps_show(const char *id);
+bool apps_is_front(const char *id);
 bool apps_open(const char *address);
 
 #ifdef __cplusplus
