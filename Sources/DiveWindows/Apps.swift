@@ -10,7 +10,7 @@ enum Apps {
 
     static func open(_ name: String) async throws {
         let running = list { apps_running($0, $1) }
-        if let index = AppNames.best(name, among: running.map(\.name)), apps_show(running[index].id) { return }
+        if let index = AppNames.best(name, among: running.map(\.name)), try await show(running[index]) { return }
         let known = list { apps_list($0, $1) }
         guard let index = AppNames.best(name, among: known.map(\.name)) else {
             throw DiveError("There is no app called \(name)")
@@ -21,6 +21,15 @@ enum Apps {
             try await Task.sleep(for: .milliseconds(75))
             if let now = ScreenReader.front(), now.frame != before { break }
         }
+    }
+
+    private static func show(_ app: App) async throws -> Bool {
+        for _ in 0..<8 {
+            guard apps_show(app.id) else { return false }
+            try await Task.sleep(for: .milliseconds(200))
+            if apps_is_front(app.id) { return true }
+        }
+        return false
     }
 
     private static func list(_ ask: (UnsafeMutableRawPointer, OnApp) -> Void) -> [App] {
