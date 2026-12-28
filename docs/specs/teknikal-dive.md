@@ -74,7 +74,7 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
 
 ## Out of scope (v1)
 
-- Windows, Linux, iPhone.
+- Linux, iPhone. Windows has [a spec of its own](windows.md).
 - Live video to the model. Claude takes still images, so the app sends the screen after each batch
   of steps. This is the real gap to Skydive: poor for games, video and fast-moving screens.
 - App Store, notarization, auto update. Running shell commands or editing files directly.
