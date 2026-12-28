@@ -69,7 +69,7 @@ static bool is_composing(HWND window) {
     return editor && SendMessageTimeoutW(editor, WM_IME_CONTROL, is_open, 0, SMTO_ABORTIFHUNG, 100, &answer) && answer;
 }
 
-static std::vector<INPUT> as_keys(uint16_t unit) {
+bool hands_stroke(uint16_t unit, Stroke *stroke) {
     static const BYTE shift = 1;
     HWND front = GetForegroundWindow();
     HKL layout = GetKeyboardLayout(GetWindowThreadProcessId(front, nullptr));
@@ -77,25 +77,18 @@ static std::vector<INPUT> as_keys(uint16_t unit) {
     WORD code = LOBYTE(found);
     bool is_dead = MapVirtualKeyExW(code, MAPVK_VK_TO_CHAR, layout) & 0x80000000;
     bool is_flipped = (GetKeyState(VK_CAPITAL) & 1) && IsCharAlphaW(unit);
-    if (found == -1 || (HIBYTE(found) & ~shift) || is_dead || is_flipped || is_composing(front)) return {};
-    WORD scan = (WORD)MapVirtualKeyExW(code, MAPVK_VK_TO_VSC, layout);
-    std::vector<INPUT> inputs = {key(code, scan, 0), key(code, scan, KEYEVENTF_KEYUP)};
-    if (HIBYTE(found) & shift) {
-        WORD held = (WORD)MapVirtualKeyW(VK_SHIFT, MAPVK_VK_TO_VSC);
-        inputs.insert(inputs.begin(), key(VK_SHIFT, held, 0));
-        inputs.push_back(key(VK_SHIFT, held, KEYEVENTF_KEYUP));
-    }
-    return inputs;
+    if (found == -1 || (HIBYTE(found) & ~shift) || is_dead || is_flipped || is_composing(front)) return false;
+    *stroke = {code, (HIBYTE(found) & shift) != 0};
+    return true;
 }
 
-int32_t hands_write(const uint16_t *units, int32_t count) {
-    std::vector<INPUT> inputs = count == 1 ? as_keys(units[0]) : std::vector<INPUT>();
-    if (!inputs.empty()) return send(inputs) ? 6 : -1;
+bool hands_write(const uint16_t *units, int32_t count) {
+    std::vector<INPUT> inputs;
     for (int32_t index = 0; index < count; index++) {
         inputs.push_back(key(0, units[index], KEYEVENTF_UNICODE));
         inputs.push_back(key(0, units[index], KEYEVENTF_UNICODE | KEYEVENTF_KEYUP));
     }
-    return send(inputs) ? 40 : -1;
+    return send(inputs);
 }
 
 bool hands_key(uint16_t code, bool is_down) {

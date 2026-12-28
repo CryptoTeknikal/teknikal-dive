@@ -52,6 +52,12 @@ enum ScreenReader {
             title: withUnsafeBytes(of: found.title, text), frame: CGRect(found.area), isOutOfReach: found.is_out_of_reach)
     }
 
+    static func field() -> Letters.Field? {
+        var mark: UInt64 = 0
+        let length = screen_field(&mark)
+        return length < 0 ? nil : Letters.Field(length: Int(length), mark: mark)
+    }
+
     static func read(within milliseconds: Int32) -> (found: [Seen], isCut: Bool) {
         var isCut = false
         let found = all { isCut = screen_read(milliseconds, mostElements, $0, $1) }
