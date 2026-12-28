@@ -45,6 +45,8 @@ public protocol Ear: Sendable {
 }
 
 public enum Speech {
+    static let shortest = UtteranceDetector.sampleRate / 10
+
     public static func ear(_ options: SpeechOptions) -> Ear {
         #if os(Windows)
             return WholeEar(options)
@@ -54,6 +56,8 @@ public enum Speech {
     }
 
     public static func transcribe(_ samples: [Int16], _ options: SpeechOptions) async throws -> String {
+        guard !samples.isEmpty else { throw DiveError("The microphone gave no sound: say it again") }
+        guard samples.count >= shortest else { return "" }
         let first = try await hear(samples, options)
         guard options.provider == .groq, options.languages.count > 1, isForeign(first, to: options.languages) else {
             return try text(from: first)
