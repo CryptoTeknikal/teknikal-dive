@@ -14,6 +14,9 @@ import PackageDescription
             linkerSettings: [.unsafeFlags(["-L\(webview)/x64"]), .linkedLibrary("WebView2LoaderStatic")]),
         .target(name: "DiveCore", dependencies: ["CWindows"], exclude: ["SocketServer.swift"]),
         .target(name: "DiveWindows", dependencies: ["DiveCore", "CWindows"]),
+        .executableTarget(
+            name: "TeknikalDive", dependencies: ["DiveWindows"], path: "Sources/TeknikalDiveWindows",
+            linkerSettings: [.unsafeFlags(["-Xlinker", "/SUBSYSTEM:WINDOWS", "-Xlinker", "/ENTRY:mainCRTStartup"])]),
         .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore", "CWindows"]),
         .testTarget(name: "DiveWindowsTests", dependencies: ["DiveWindows"]),
     ]
