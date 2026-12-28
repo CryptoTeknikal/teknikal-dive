@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Teknikal Dive</title>
+  <link rel="stylesheet" href="settings.css" />
+  <main>
+    <h2>Claude</h2>
+    <section>
+      <div class="row">
+        <span id="claudeMark" class="mark"></span>
+        <div class="name">Claude Code<small id="claude"></small></div>
+        <a id="install" data-open="https://code.claude.com/docs/en/setup">Install</a>
+        <button id="check">Check again</button>
+      </div>
+      <label class="row"><span class="name">Model</span><select id="model"></select></label>
+    </section>
+    <h2>Speech</h2>
+    <section>
+      <label class="row"><span class="name">Service</span><select id="provider"></select></label>
+      <label class="row">
+        <span class="name">Key</span><input id="key" type="password" placeholder="Paste your key" />
+        <a id="keyPage">Get one</a>
+      </label>
+      <label class="row"><span class="name">Language</span><select id="language"></select></label>
+      <label class="row"><span class="name">Names to expect</span><input id="words" placeholder="With commas between" /></label>
+    </section>
+    <section>
+      <label class="row"><span class="name">Read replies and questions aloud</span><input id="readsAloud" type="checkbox" /></label>
+      <label class="row" id="voiceKeyRow">
+        <span class="name">ElevenLabs key</span><input id="voiceKey" type="password" placeholder="Paste your key" />
+        <a data-open="https://elevenlabs.io/app/settings/api-keys">Get one</a>
+      </label>
+      <label class="row" id="voiceRow">
+        <span class="name">Voice</span><select id="voice"></select><button id="try">Try</button>
+      </label>
+    </section>
+    <p id="voiceNote" class="note"></p>
+    <section>
+      <label class="row"><span class="name">Ask before it sends, deletes or pays</span><input id="asksFirst" type="checkbox" /></label>
+    </section>
+    <p id="asksNote" class="note"></p>
+    <section>
+      <div class="row"><span class="name">Hotkey</span><button id="hotkey"></button></div>
+    </section>
+    <p id="hotkeyNote" class="note"></p>
+  </main>
+  <script src="link.js"></script>
+  <script src="settings.js"></script>
+</html>

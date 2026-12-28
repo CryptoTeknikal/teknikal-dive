@@ -1,0 +1,35 @@
+:root { --scale: 1; --level: 0; --blue: #2962ff; --card: #12141a; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--card); overflow: hidden; height: 100%; }
+body {
+  color: #ffffffeb; font: calc(13px * var(--scale)) / 1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  user-select: none; cursor: default;
+}
+[hidden] { display: none !important; }
+#bar {
+  position: absolute; left: 0; bottom: 0; width: calc(460px * var(--scale)); padding: 12px; display: grid; gap: 10px;
+}
+#line { padding: 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
+#line, #question { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#line.problem { color: #ff9f0a; }
+#asking { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+#question { flex: 1; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+#controls { display: flex; align-items: center; gap: 10px; }
+button { border: 0; color: #fff; background: #ffffff1f; font: inherit; padding: 0; flex: none; outline-offset: 2px; }
+button:focus-visible { outline: 2px solid #fff; }
+.pill { font-weight: 600; border-radius: 99px; padding: 0 calc(14px * var(--scale)); height: calc(28px * var(--scale)); }
+.pill:hover, .small:hover, #mic:hover { filter: brightness(1.25); }
+.pill:active, .small:active, #mic:active { filter: brightness(0.8); }
+.blue, .small.on, #mic.on { background: var(--blue); }
+#mic, .small { border-radius: 50%; display: grid; place-items: center; }
+#mic { width: calc(34px * var(--scale)); height: calc(34px * var(--scale)); }
+#mic.hearing { box-shadow: 0 0 0 calc(2px + var(--level) * 5px) #2962ffb3; transition: box-shadow 0.1s ease-out; }
+.small { width: calc(26px * var(--scale)); height: calc(26px * var(--scale)); color: #ffffffcc; background: #ffffff1a; }
+.small.on { color: #fff; }
+svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.small svg { stroke-width: 2.6; }
+#words {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff; user-select: text; padding: 4px 0;
+  font: calc(14px * var(--scale)) "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+#words::placeholder { color: #ffffff99; }

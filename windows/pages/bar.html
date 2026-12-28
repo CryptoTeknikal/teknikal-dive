@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Teknikal Dive</title>
+  <link rel="stylesheet" href="bar.css" />
+  <main id="bar">
+    <p id="line" hidden></p>
+    <div id="asking" hidden>
+      <p id="question"></p>
+      <button id="no" class="pill">No</button>
+      <button id="allow" class="pill blue">Allow</button>
+    </div>
+    <div id="controls">
+      <button id="mic"><svg><use href="icons.svg#mic" /></svg></button>
+      <input id="words" autocomplete="off" spellcheck="false" />
+      <button id="go" class="small" title="Continue"><svg><use href="icons.svg#play" /></svg></button>
+      <button id="stop" class="small" title="Stop (Esc twice)"><svg><use href="icons.svg#stop" /></svg></button>
+      <button id="asks" class="small"><svg><use /></svg></button>
+      <button id="aloud" class="small"><svg><use /></svg></button>
+      <button id="hide" class="small" title="Hide"><svg><use href="icons.svg#close" /></svg></button>
+    </div>
+  </main>
+  <script src="link.js"></script>
+  <script src="bar.js"></script>
+</html>
