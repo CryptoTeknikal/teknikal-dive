@@ -7,13 +7,14 @@ import sys
 import time
 
 OUT = os.environ.get("DIVE_OUT", "/tmp/dive-e2e")
+IS_WINDOWS = sys.platform == "win32"
 
 
 class Tool:
     def __init__(self, config):
-        server = json.loads(config)["mcpServers"]["mac"]
+        (server,) = json.loads(config)["mcpServers"].values()
         self.pipe = subprocess.Popen(
-            [server["command"], *server["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+            [server["command"], *server["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
         )
         self.calls = 0
         self.ask("initialize", {"protocolVersion": "2025-06-18"})
@@ -46,24 +47,29 @@ def number(screen, *words):
 def scenario(tool, said):
     with open(f"{OUT}/said.txt", "w") as file:
         file.write(said)
-    with open(f"{OUT}/recall.txt", "w") as file:
-        file.write(tool.ask("tools/call", {"name": "recall", "arguments": {"about": "teh"}})["content"][0]["text"])
-    write = [{"do": "open_app", "text": "TextEdit"}, {"do": "key", "text": "cmd+n"}, {"do": "wait", "text": "1"}]
-    screen = tool.act("textedit", [*write, {"do": "type", "text": "halo dari Teknikal Dive\nbaris dua 日本"}])
+    if not IS_WINDOWS:
+        with open(f"{OUT}/recall.txt", "w") as file:
+            file.write(tool.ask("tools/call", {"name": "recall", "arguments": {"about": "teh"}})["content"][0]["text"])
+    app, new = ("Notepad", "ctrl+n") if IS_WINDOWS else ("TextEdit", "cmd+n")
+    write = [{"do": "open_app", "text": app}, {"do": "key", "text": new}, {"do": "wait", "text": "1"}]
+    screen = tool.act(app.lower(), [*write, {"do": "type", "text": "halo dari Teknikal Dive\nbaris dua 日本"}])
     tool.act("click", [{"do": "click", "element": number(screen, "textarea")}, {"do": "type", "text": "!"}])
-    tool.act("hotkey", [{"do": "hotkey", "text": "caps lock + j"}])
+    if not IS_WINDOWS:
+        tool.act("hotkey", [{"do": "hotkey", "text": "caps lock + j"}])
     page = tool.act("page", [{"do": "open_url", "text": "localhost:8123/page.html"}, {"do": "wait", "text": "4"}], True)
-    for _ in range(5):
+    for turn in range(5):
         if "Nama" in page:
             break
-        page = tool.act("page", [{"do": "wait", "text": "2"}], True)
-    tool.act("form", [{"do": "click", "element": number(page, "textfield", "Nama")}, {"do": "type", "text": "Budi"}])
-    tool.act("sent", [{"do": "click", "element": number(page, "button", "Kirim")}])
+        os.replace(f"{OUT}/page.txt", f"{OUT}/page-without-form-{turn}.txt")
+        page = tool.act("page", [{"do": "open_url", "text": "localhost:8123/page.html"}, {"do": "wait", "text": "2"}], True)
+    form = tool.act("form", [{"do": "click", "element": number(page, "textfield", "Nama")}, {"do": "type", "text": "Budi"}])
+    tool.act("sent", [{"do": "click", "element": number(form, "button", "Kirim")}])
 
 
 def main():
     if "auth" in sys.argv:
         return print(json.dumps({"loggedIn": True}))
+    sys.stderr = open(f"{OUT}/errors.txt", "a", buffering=1)
     with open(f"{OUT}/prompt.txt", "w") as file:
         file.write(sys.argv[sys.argv.index("--system-prompt") + 1])
     tool = Tool(sys.argv[sys.argv.index("--mcp-config") + 1])
@@ -73,7 +79,7 @@ def main():
             continue
         try:
             scenario(tool, message["message"]["content"])
-            answer = "Sudah, isinya masuk di TextEdit."
+            answer = f"Sudah, isinya masuk di {'Notepad' if IS_WINDOWS else 'TextEdit'}."
         except BaseException as error:
             answer = f"Gagal: {error}"
         with open(f"{OUT}/done.txt", "w") as file:

@@ -1,0 +1,25 @@
+#include <winver.h>
+#include "version.h"
+1 ICON "icon.ico"
+1 24 "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION DIVE_NUMBERS
+PRODUCTVERSION DIVE_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+  BLOCK "StringFileInfo"
+  {
+    BLOCK "040904b0"
+    {
+      VALUE "CompanyName", "Crypto Teknikal"
+      VALUE "FileDescription", "Teknikal Dive"
+      VALUE "FileVersion", DIVE_VERSION
+      VALUE "ProductName", "Teknikal Dive"
+      VALUE "ProductVersion", DIVE_VERSION
+      VALUE "OriginalFilename", "TeknikalDive.exe"
+    }
+  }
+  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
+}
