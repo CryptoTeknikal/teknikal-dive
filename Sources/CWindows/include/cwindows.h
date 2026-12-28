@@ -15,6 +15,12 @@ void link_shut(int64_t link);
 void link_close(int64_t link);
 
 int32_t open_nowhere(void);
+
+typedef void (*OnAnswer)(void *context, int32_t status, const void *data, int32_t size, const char *problem);
+void web_fetch(
+    const char *method, const char *address, const char *headers, const void *body, int32_t size, int32_t milliseconds,
+    void *context, OnAnswer on_answer);
+
 typedef struct {
     int32_t left, top, right, bottom;
 } Area;
