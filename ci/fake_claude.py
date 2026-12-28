@@ -57,11 +57,12 @@ def scenario(tool, said):
     if not IS_WINDOWS:
         tool.act("hotkey", [{"do": "hotkey", "text": "caps lock + j"}])
     page = tool.act("page", [{"do": "open_url", "text": "localhost:8123/page.html"}, {"do": "wait", "text": "4"}], True)
+    again = [{"do": "open_url", "text": "localhost:8123/page.html"}] if IS_WINDOWS else []
     for turn in range(5):
         if "Nama" in page:
             break
         os.replace(f"{OUT}/page.txt", f"{OUT}/page-without-form-{turn}.txt")
-        page = tool.act("page", [{"do": "open_url", "text": "localhost:8123/page.html"}, {"do": "wait", "text": "2"}], True)
+        page = tool.act("page", [*again, {"do": "wait", "text": "2"}], True)
     form = tool.act("form", [{"do": "click", "element": number(page, "textfield", "Nama")}, {"do": "type", "text": "Budi"}])
     tool.act("sent", [{"do": "click", "element": number(form, "button", "Kirim")}])
 
