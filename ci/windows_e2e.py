@@ -278,10 +278,16 @@ def moving_holds():
     check("play goes on, and without asking it sends", until(lambda: "TERKIRIM" in read("sent"), 45) is not None, read("done"))
 
 
+def is_running():
+    listed = subprocess.run(["tasklist", "/fi", "imagename eq TeknikalDive.exe"], capture_output=True, text=True, errors="replace")
+    return "TeknikalDive.exe" in listed.stdout
+
+
 def comes_back():
     quit_app()
     for turn in range(1, 5):
         subprocess.run(["taskkill", "/f", "/t", "/im", "TeknikalDive.exe"], capture_output=True)
+        until(lambda: not is_running(), 10)
         launch()
         time.sleep(2)
         launch()
@@ -303,4 +309,5 @@ def main():
     sys.exit(0 if all(checks) else 1)
 
 
-main()
+if __name__ == "__main__":
+    main()
