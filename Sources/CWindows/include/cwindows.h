@@ -44,13 +44,14 @@ typedef struct {
 
 typedef void (*OnItem)(void *context, const ScreenItem *item);
 typedef void (*OnPicture)(void *context, const void *jpeg, int32_t size, int32_t width, int32_t height, Area area);
+typedef void (*OnText)(void *context, const uint16_t *units, int32_t count);
 typedef void (*OnApp)(void *context, const char *name, const char *id);
 
 void screen_begin(void);
 bool screen_front(FrontWindow *front);
 bool screen_read(int32_t milliseconds, int32_t most, void *context, OnItem on_item);
 bool screen_focused(void *context, OnItem on_item);
-int32_t screen_field(uint64_t *mark);
+bool screen_field(void *context, OnText on_text);
 bool screen_at(int32_t x, int32_t y, void *context, OnItem on_item);
 bool screen_item(int32_t index, void *context, OnItem on_item);
 bool screen_press(int32_t index);
