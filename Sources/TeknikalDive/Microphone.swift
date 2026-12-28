@@ -1,19 +1,34 @@
 import AVFoundation
 import CoreAudio
 import DiveCore
+import os
 
 @MainActor
 final class Microphone {
     let frames: AsyncStream<[Int16]>
-    private let sink: AsyncStream<[Int16]>.Continuation
+    private let onFrame: @Sendable ([Int16]) -> Void
+    private let openPlain: (@escaping @Sendable ([Int16]) -> Void) throws -> AnyObject
+    private let patience: Duration
+    private let lastSound = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
     private var isWanted = false
-    private var plain: PlainMicrophone?
+    private var plain: AnyObject?
     private var duplex: Duplex?
     private var opening: Task<Duplex?, Never>?
     private var closing: Task<Void, Never>?
+    private var watch: Task<Void, Never>?
 
-    init() {
-        (frames, sink) = AsyncStream.makeStream(of: [Int16].self)
+    init(
+        patience: Duration = .seconds(2),
+        openPlain: @escaping (@escaping @Sendable ([Int16]) -> Void) throws -> AnyObject = { try PlainMicrophone(onFrame: $0) }
+    ) {
+        self.patience = patience
+        self.openPlain = openPlain
+        let (frames, sink) = AsyncStream.makeStream(of: [Int16].self)
+        self.frames = frames
+        onFrame = { [lastSound] in
+            lastSound.withLock { $0 = .now }
+            sink.yield($0)
+        }
         for selector in [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDefaultOutputDevice] {
             var choice = AudioObjectPropertyAddress(
                 mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
@@ -32,10 +47,16 @@ final class Microphone {
             isWanted = false
             throw error
         }
+        guard isWanted else { return }
+        watch?.cancel()
+        watch = Task { [weak self, patience] in
+            while (try? await Task.sleep(for: patience / 4)) != nil { await self?.reopenIfSilent() }
+        }
     }
 
     func stop() {
         isWanted = false
+        watch?.cancel()
         plain = nil
         hangUp()
     }
@@ -44,7 +65,7 @@ final class Microphone {
     func cancelEcho() async -> Duplex? {
         guard isWanted else { return nil }
         if let duplex { return duplex }
-        let mine = opening ?? Task.detached(priority: .userInitiated) { [sink] in try? Duplex { sink.yield($0) } }
+        let mine = opening ?? Task.detached(priority: .userInitiated) { [onFrame] in try? Duplex(onFrame: onFrame) }
         opening = mine
         let opened = await mine.value
         guard opening == mine else { return duplex }
@@ -53,6 +74,7 @@ final class Microphone {
             opened?.close()
             return nil
         }
+        startWaiting()
         opened.listen()
         plain = nil
         duplex = opened
@@ -68,7 +90,17 @@ final class Microphone {
     private func usePlain() async throws {
         await closing?.value
         guard isWanted, plain == nil, duplex == nil else { return }
-        plain = try PlainMicrophone { [sink] in sink.yield($0) }
+        startWaiting()
+        plain = try openPlain(onFrame)
+    }
+
+    private func startWaiting() { lastSound.withLock { $0 = .now } }
+
+    private func reopenIfSilent() async {
+        guard isWanted, opening == nil, lastSound.withLock({ $0.duration(to: .now) }) > patience else { return }
+        plain = nil
+        hangUp()
+        try? await usePlain()
     }
 
     private func hangUp() {
