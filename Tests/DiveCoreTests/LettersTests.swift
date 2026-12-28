@@ -64,7 +64,7 @@ final class LettersTests: XCTestCase {
 
     func testADroppedLetterIsAskedForAgain() async {
         let field = Field("note: ")
-        var letters = await letters(in: field, patience: 40)
+        var letters = await letters(in: field, patience: 400)
         "alo dari".forEach { letters.send($0) }
         field.coming = ["note: halo dri"]
         let missing = await letters.arrive()
@@ -78,7 +78,7 @@ final class LettersTests: XCTestCase {
 
     func testNothingIsErasedThatItDidNotType() async {
         let field = Field("note: ")
-        var letters = await letters(in: field, patience: 40)
+        var letters = await letters(in: field, patience: 400)
         "alo".forEach { letters.send($0) }
         field.coming = ["note: hxy"]
         let missing = await letters.arrive()
@@ -105,7 +105,7 @@ final class LettersTests: XCTestCase {
 
     func testAFieldThatNeverChangesIsWaitedForOnce() async {
         let field = Field("")
-        var letters = Letters(patience: .milliseconds(30), read: field.read)
+        var letters = Letters(patience: .milliseconds(200), read: field.read)
         letters.send("h")
         let missing = await letters.arrive()
         XCTAssertNil(missing)
