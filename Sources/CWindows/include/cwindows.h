@@ -83,3 +83,5 @@ bool apps_open(const char *address);
 #ifdef __cplusplus
 }
 #endif
+
+#include "ui.h"
