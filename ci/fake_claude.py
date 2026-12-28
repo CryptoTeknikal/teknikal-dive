@@ -44,9 +44,18 @@ def number(screen, *words):
     raise SystemExit(f"Nothing on the screen has {words}")
 
 
+def wait_for_topic(tool):
+    job = {"topic": "resep edit klip", "then": "isi formnya terus kirim"}
+    with open(f"{OUT}/watch.txt", "w") as file:
+        file.write(tool.ask("tools/call", {"name": "watch", "arguments": job})["content"][0]["text"])
+    return "Siap, begitu resepnya jadi langsung dikerjain."
+
+
 def scenario(tool, said):
     with open(f"{OUT}/said.txt", "w") as file:
         file.write(said)
+    if said.startswith("kalau resepnya jadi"):
+        return wait_for_topic(tool)
     if not IS_WINDOWS:
         with open(f"{OUT}/recall.txt", "w") as file:
             file.write(tool.ask("tools/call", {"name": "recall", "arguments": {"about": "teh"}})["content"][0]["text"])
@@ -65,6 +74,7 @@ def scenario(tool, said):
         page = tool.act("page", [*again, {"do": "wait", "text": "2"}], True)
     form = tool.act("form", [{"do": "click", "element": number(page, "textfield", "Nama")}, {"do": "type", "text": "Budi"}])
     tool.act("sent", [{"do": "click", "element": number(form, "button", "Kirim")}])
+    return f"Sudah, isinya masuk di {app}."
 
 
 def main():
@@ -79,8 +89,7 @@ def main():
         if message["type"] != "user":
             continue
         try:
-            scenario(tool, message["message"]["content"])
-            answer = f"Sudah, isinya masuk di {'Notepad' if IS_WINDOWS else 'TextEdit'}."
+            answer = scenario(tool, message["message"]["content"])
         except BaseException as error:
             answer = f"Gagal: {error}"
         with open(f"{OUT}/done.txt", "w") as file:

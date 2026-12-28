@@ -55,6 +55,7 @@ public actor Dive {
     private var early: Task<ScreenState, Never>?
     private var lastAct: Task<ToolResult, Never>?
     private var record: Turn?
+    private var isAlone = false
 
     public init(
         mac: MacControl, brain: Brain, answerTime: Duration = .seconds(120), askerTime: Duration = .seconds(600),
@@ -94,9 +95,17 @@ public actor Dive {
 
     public func take(_ ask: Ask) async -> Bool {
         guard phase == .ready else { return false }
-        await begin(ask.words, for: ask)
+        await begin(ask.words, as: Turn(said: ask.said, ask: ask.id), alone: true)
         return true
     }
+
+    public func follow(_ watch: Watch, _ look: TopicLook) async -> Bool {
+        guard phase == .ready else { return false }
+        await begin(watch.words(look), as: watch.turn, alone: true)
+        return true
+    }
+
+    public var current: Turn? { record }
 
     public func answer(_ yes: Bool) {
         guard phase == .asking, let waiting = answering else { return }
@@ -231,7 +240,7 @@ public actor Dive {
         phase = .asking
         onEvent(.asking(reason, detail: detail))
         let mine = turn
-        let time = record?.ask == nil ? answerTime : askerTime
+        let time = isAlone ? askerTime : answerTime
         let timer = Task {
             try await Task.sleep(for: time)
             expire(mine)
@@ -249,8 +258,9 @@ public actor Dive {
         return await asksFirst()
     }
 
-    private func begin(_ words: String, for ask: Ask? = nil) async {
-        record = Turn(said: ask?.said ?? words, ask: ask?.id)
+    private func begin(_ words: String, as given: Turn? = nil, alone: Bool = false) async {
+        record = given ?? Turn(said: words)
+        isAlone = alone
         enter(.working)
         let mine = turn
         let screen = if let early { await early.value } else { await mac.look(picture: false) }

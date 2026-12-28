@@ -1,4 +1,3 @@
-import CoreGraphics
 import DiveCore
 import Foundation
 
@@ -12,7 +11,7 @@ final class AssistantLink {
     private var watch = AskWatch()
     private var starting: (id: String, task: Task<Void, Never>)?
     private var sending: Task<Void, Never>?
-    private var awake: NSObjectProtocol?
+    private let awake = StayAwake("Waiting for your assistant")
 
     init(brain: BrainLink, settings: Settings, model: Model) {
         self.brain = brain
@@ -41,7 +40,7 @@ final class AssistantLink {
     private var isOn: Bool { settings.takesAsks && brain.status == .known }
 
     private func listen() async -> Bool {
-        stayAwake(isOn)
+        awake.set(isOn)
         guard isOn else {
             try? await Task.sleep(for: .seconds(2))
             return true
@@ -81,7 +80,7 @@ final class AssistantLink {
     }
 
     private func begin(_ ask: Ask) async -> String? {
-        guard !isLocked else { return "The Mac is locked." }
+        guard !Presence.isLocked else { return "The Mac is locked." }
         if model.isInUse { send(Report(.holding), on: ask.id) }
         let until = Date().addingTimeInterval(AssistantLink.patience)
         while model.isInUse, !Task.isCancelled {
@@ -102,17 +101,5 @@ final class AssistantLink {
                 try? await Task.sleep(for: .seconds(seconds))
             }
         }
-    }
-
-    private var isLocked: Bool {
-        (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
-    }
-
-    private func stayAwake(_ wanted: Bool) {
-        guard wanted == (awake == nil) else { return }
-        if let awake { ProcessInfo.processInfo.endActivity(awake) }
-        awake = wanted
-            ? ProcessInfo.processInfo.beginActivity(
-                options: .userInitiatedAllowingIdleSystemSleep, reason: "Waiting for your assistant") : nil
     }
 }

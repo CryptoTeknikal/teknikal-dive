@@ -3,7 +3,7 @@ import DiveCore
 import Foundation
 
 @MainActor
-final class BrainLink: ObservableObject {
+final class BrainLink: ObservableObject, TopicSource {
     enum Status: Equatable { case off, signedOut, checking, known, nothingYet, unreachable, failed(String) }
 
     private static let freshFor: TimeInterval = 10 * 60
@@ -77,6 +77,16 @@ final class BrainLink: ObservableObject {
     func report(_ report: Report, on ask: String) async -> BrainSite.Kept {
         guard let site, let token else { return .refused }
         return await site.report(report, on: ask, token: token)
+    }
+
+    func topics(about: String) async -> [Topic]? {
+        guard let site, let token else { return nil }
+        return await site.topics(about: about, token: token)
+    }
+
+    func look(at topic: String, after: String, waits: Bool) async -> TopicAnswer {
+        guard let site, let token else { return .unreachable }
+        return await site.look(at: topic, after: after, waits: waits, token: token)
     }
 
     func learn(_ turn: Turn) {

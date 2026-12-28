@@ -25,6 +25,7 @@ struct BarView: View {
                     .padding(.horizontal, 4)
             }
             if let question = model.question { asking(question) }
+            ForEach(model.watches) { watching($0) }
             HStack(spacing: 10) {
                 microphone
                 TextField("", text: $typed, prompt: Text(hint).foregroundColor(.white.opacity(0.6)))
@@ -109,6 +110,22 @@ struct BarView: View {
             Button("Allow") { model.answer(true) }.buttonStyle(Pill(color: Brand.blue, scale: scale))
         }
         .padding(.horizontal, 4)
+    }
+
+    private func watching(_ watch: Watch) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "eye.fill")
+                .font(.system(size: 11 * scale, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
+            Text("Waiting for \(watch.topic.title)")
+                .font(.system(size: 12 * scale))
+                .foregroundStyle(.white.opacity(0.75))
+                .lineLimit(1)
+                .help("Then: \(watch.then)")
+            Spacer(minLength: 8)
+            small("Stop waiting for \(watch.topic.title)", "xmark") { model.forget(watch) }
+        }
+        .padding(.leading, 4)
     }
 
     private func small(

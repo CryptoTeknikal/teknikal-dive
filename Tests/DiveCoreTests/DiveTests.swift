@@ -25,7 +25,10 @@ final class FakeMac: MacControl, @unchecked Sendable {
     func perform(_ step: Step) async throws {
         await beforeStep?(step)
         if step.text == "Nothing" { throw DiveError("No app called Nothing") }
-        lock.withLock { ran.append(step) }
+        lock.withLock {
+            ran.append(step)
+            if step.kind == .openApp { now = Front(app: step.text ?? "", bundleID: "") }
+        }
     }
 
     func look(picture: Bool) async -> ScreenState {
