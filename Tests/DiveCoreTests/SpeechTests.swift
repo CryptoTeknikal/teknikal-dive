@@ -104,6 +104,20 @@ final class SpeechTests: XCTestCase {
         XCTAssertThrowsError(try Speech.text(from: Data("{}".utf8)))
     }
 
+    func testARecordingWithoutSoundIsNeverSent() async throws {
+        for provider in SpeechProvider.allCases {
+            let options = SpeechOptions(provider: provider, key: "k")
+            do {
+                _ = try await Speech.ear(options).finish()
+                XCTFail("Nothing was recorded, yet \(provider) heard something")
+            } catch { XCTAssertEqual(error.localizedDescription, "The microphone gave no sound: say it again") }
+            let blip = Speech.ear(options)
+            await blip.hear([Int16](repeating: 0, count: 320))
+            let words = try await blip.finish()
+            XCTAssertEqual(words, "")
+        }
+    }
+
     func testLiveMessages() throws {
         XCTAssertNil(try LiveEar.committed(in: #"{"message_type":"partial_transcript","text":"bu"}"#))
         XCTAssertEqual(try LiveEar.committed(in: #"{"message_type":"committed_transcript","text":" buka Notes"}"#), "buka Notes")
