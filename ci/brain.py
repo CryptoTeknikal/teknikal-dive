@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TURNS = "/tmp/dive-e2e/turns.jsonl"
 ASK = "/tmp/dive-e2e/ask.json"
+TOPIC = "/tmp/dive-e2e/topic.txt"
 REPORTS = "/tmp/dive-e2e/reports.jsonl"
 SITE = "http://localhost:8124"
 answers = []
@@ -25,7 +26,20 @@ class Brain(BaseHTTPRequestHandler):
             return self.answer(200, "## Who\nBudi, likes tea\n")
         if self.signed_in() and self.path == "/api/brain/asks":
             return self.answer(200, json.dumps({"orders": self.orders()}))
+        if self.signed_in() and self.path.startswith("/api/brain/topics/89/7"):
+            return self.answer(200, json.dumps(self.topic("wait=1" in self.path)))
         self.answer(401)
+
+    def topic(self, waits):
+        for _ in range(100 if waits else 0):
+            if os.path.exists(TOPIC):
+                break
+            time.sleep(0.2)
+        found = {"id": "89/7", "title": "Resep edit klip podcast", "agent": "F - Assistant"}
+        if not os.path.exists(TOPIC):
+            return {**found, "state": "working", "finished": False, "last": ""}
+        with open(TOPIC) as file:
+            return {**found, "state": "done", "finished": True, "last": "2", "answer": file.read(), "files": []}
 
     def orders(self):
         if os.path.exists(ASK):
@@ -43,6 +57,8 @@ class Brain(BaseHTTPRequestHandler):
             return self.answer(403)
         if self.path == "/api/brain/recall":
             return self.answer(200, f"[Notes] minum, 2026-12-27\nBudi likes jasmine, asked about {body['question']}")
+        if self.path == "/api/brain/topics":
+            return self.answer(200, json.dumps({"topics": [self.topic(False)]}))
         if self.path.startswith("/api/brain/asks/"):
             with open(REPORTS, "a") as file:
                 file.write(json.dumps(body, sort_keys=True) + "\n")

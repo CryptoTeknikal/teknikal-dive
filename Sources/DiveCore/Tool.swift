@@ -1,8 +1,21 @@
 import Foundation
 
+public struct BrainTools: Sendable {
+    public var recall: @Sendable (String) async -> String
+    public var watch: @Sendable (WatchCall) async -> String
+
+    public init(
+        recall: @escaping @Sendable (String) async -> String, watch: @escaping @Sendable (WatchCall) async -> String
+    ) {
+        self.recall = recall
+        self.watch = watch
+    }
+}
+
 public enum Tool {
     public static let name = "act"
     public static let recall = "recall"
+    public static let watch = "watch"
 
     public static func prompt(on platform: Platform = .current) -> String {
         """
@@ -77,12 +90,41 @@ public enum Tool {
         ],
     ]
 
-    public static func names(recalls: Bool) -> String {
-        (recalls ? [name, recall] : [name]).map { "mcp__\(Platform.current.server)__\($0)" }.joined(separator: ",")
+    static let watchSchema: [String: Any] = [
+        "name": watch,
+        "description": """
+            Do something later, by yourself, once a topic of one of the user's agents on their Agents site is done ("kalau \
+            topik X udah done, langsung ..."). You need not open the Agents app for it. When the topic is done already you \
+            get its answer at once: then go on with the job. Otherwise you are called again with the answer when it is \
+            done, which can take hours. When the user has you hand an agent something and go on with its answer, send the \
+            prompt first, then watch its topic. With no topic it lists what is being watched.
+            """,
+        "inputSchema": [
+            "type": "object",
+            "properties": [
+                "topic": ["type": "string", "description": "The topic's name, or the words the user has for it, or its id"],
+                "then": [
+                    "type": "string",
+                    "description": """
+                        The whole job for after it, in the user's language, with every app, file, name and wish they gave: \
+                        you may not remember this conversation by then
+                        """,
+                ],
+                "next": [
+                    "type": "boolean",
+                    "description": "Wait for its next answer: the one it has now is not what the job needs",
+                ],
+                "stop": ["type": "boolean", "description": "Stop watching this topic"],
+            ],
+        ],
+    ]
+
+    public static func names(withBrain: Bool) -> String {
+        (withBrain ? [name, recall, watch] : [name]).map { "mcp__\(Platform.current.server)__\($0)" }.joined(separator: ",")
     }
 
     public static func reply(
-        to line: Data, act: ([String: Any]) async -> ToolResult, recall find: ((String) async -> String)? = nil
+        to line: Data, act: ([String: Any]) async -> ToolResult, brain: BrainTools? = nil
     ) async -> Data? {
         guard let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
             let id = message["id"], let method = message["method"] as? String
@@ -97,16 +139,34 @@ public enum Tool {
                 "serverInfo": ["name": "teknikal-dive", "version": "1"],
             ]
         case "ping": answer["result"] = [String: Any]()
-        case "tools/list": answer["result"] = ["tools": find == nil ? [schema()] : [schema(), recallSchema]]
-        case "tools/call" where params["name"] as? String == name:
-            let result = await act(params["arguments"] as? [String: Any] ?? [:])
+        case "tools/list": answer["result"] = ["tools": brain == nil ? [schema()] : [schema(), recallSchema, watchSchema]]
+        case "tools/call":
+            guard let result = await call(params, act, brain) else { return unknown(params["name"] as? String ?? "", id) }
             answer["result"] = ["content": content(result)]
-        case "tools/call" where params["name"] as? String == recall && find != nil:
-            let about = (params["arguments"] as? [String: Any])?["about"] as? String ?? ""
-            answer["result"] = ["content": content(ToolResult(text: await find?(about) ?? ""))]
-        default: answer["error"] = ["code": -32601, "message": "Unknown: \(method)"]
+        default: return unknown(method, id)
         }
         return try? JSONSerialization.data(withJSONObject: answer)
+    }
+
+    private static func call(
+        _ params: [String: Any], _ act: ([String: Any]) async -> ToolResult, _ brain: BrainTools?
+    ) async -> ToolResult? {
+        let given = params["arguments"] as? [String: Any] ?? [:]
+        switch params["name"] as? String {
+        case name: return await act(given)
+        case recall:
+            guard let brain else { return nil }
+            return ToolResult(text: await brain.recall(given["about"] as? String ?? ""))
+        case watch:
+            guard let brain else { return nil }
+            return ToolResult(text: await brain.watch(WatchCall(json: given)))
+        default: return nil
+        }
+    }
+
+    private static func unknown(_ what: String, _ id: Any) -> Data? {
+        let error: [String: Any] = ["code": -32601, "message": "Unknown: \(what)"]
+        return try? JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": id, "error": error])
     }
 
     private static func content(_ result: ToolResult) -> [[String: Any]] {

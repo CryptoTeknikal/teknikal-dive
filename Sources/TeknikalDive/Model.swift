@@ -9,6 +9,7 @@ final class Model: ObservableObject {
     private static let tap: TimeInterval = 0.35
     private static let freshFor: TimeInterval = 20 * 60
     private static let conversation: TimeInterval = 20
+    private static let watchesFile = URL.applicationSupportDirectory.appending(path: "Teknikal Dive/watches.json")
 
     @Published private(set) var line = ""
     @Published private(set) var isProblem = false
@@ -19,6 +20,7 @@ final class Model: ObservableObject {
     @Published private(set) var isHearing = false
     @Published private(set) var isSpeaking = false
     @Published private(set) var level = 0.0
+    @Published private(set) var watches: [Watch] = []
     @Published private(set) var claude = ClaudeCode.Status.checking
 
     let settings: Settings
@@ -27,6 +29,8 @@ final class Model: ObservableObject {
     private let microphone = Microphone()
     private let speaker = Speaker()
     private var assistant: AssistantLink!
+    private var watcher: Watcher!
+    private let awake = StayAwake("Watching a topic")
     private lazy var mac = Mac(stage: stage)
     private var listener: Listener!
     private var dive: Dive?
@@ -48,6 +52,13 @@ final class Model: ObservableObject {
             makeEar: { Speech.ear(speech.withLock { $0 }) },
             onEvent: { [weak self] in await self?.heard($0) })
         assistant = AssistantLink(brain: brain, settings: settings, model: self)
+        watcher = Watcher(
+            source: brain, file: Model.watchesFile,
+            start: { [weak self] watch, look in await self?.follow(watch, look) ?? false },
+            onChange: { watches in
+                DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.show(watches) } }
+            },
+            onLost: { why in Task { @MainActor [weak self] in self?.tell(problem: why) } })
         speaker.onChange = { [weak self] in self?.isSpeaking = $0 }
         speaker.onLeak = { [weak self] in self?.hangUpCanceller() }
         watching = settings.objectWillChange.receive(on: DispatchQueue.main).sink { [speaker] _ in
@@ -69,6 +80,7 @@ final class Model: ObservableObject {
     func check() async {
         claude = await ClaudeCode.status(await ClaudeCode.find(settings.claudePath))
         await brain.refresh()
+        await watcher.resume()
         if claude == .ready { await current()?.warmUp() }
     }
 
@@ -88,12 +100,53 @@ final class Model: ObservableObject {
     var isInUse: Bool { isBusy || isHearing || pressedAt != nil || Hands.quietFor < 3 }
 
     func take(_ ask: Ask) async -> String? {
-        guard Permission.control.isGiven else { return "Teknikal Dive is not allowed to control this Mac yet." }
-        guard await current() != nil else { return "Claude Code was not found on this Mac." }
+        if let problem = await problem() { return problem }
         stage.showBar()
         tell("\(ask.from): \(ask.said)")
         await stage.giveKeysBack()
         return await dive?.take(ask) == true ? nil : "Teknikal Dive is busy with something else."
+    }
+
+    func forget(_ watch: Watch) { Task { await watcher.forget(watch.id) } }
+
+    private func follow(_ watch: Watch, _ look: TopicLook) async -> Bool {
+        var isTold = false
+        while !Task.isCancelled {
+            if isInUse || Presence.isLocked || Presence.isDark {
+                if !isTold, !isBusy {
+                    stage.showBar()
+                    tell("\"\(watch.topic.title)\" is done. I go on once you leave the Mac alone for 3 seconds.")
+                    isTold = true
+                }
+                try? await Task.sleep(for: .seconds(1))
+            } else if let problem = await problem() {
+                tell(problem: problem)
+                try? await Task.sleep(for: .seconds(30))
+            } else {
+                stage.showBar()
+                tell("\"\(watch.topic.title)\" is done: \(watch.then)")
+                await stage.giveKeysBack()
+                if !Task.isCancelled, await dive?.follow(watch, look) == true { return true }
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        return false
+    }
+
+    private func problem() async -> String? {
+        guard Permission.control.isGiven else { return "Teknikal Dive is not allowed to control this Mac yet." }
+        return await current() == nil ? "Claude Code was not found on this Mac." : nil
+    }
+
+    private func answerWatch(_ call: WatchCall) async -> String {
+        let turn = await dive?.current
+        guard turn?.ask == nil else { return "Only the user can have you watch a topic, not their assistant." }
+        return await watcher.handle(call, said: turn?.said ?? "")
+    }
+
+    private func show(_ watches: [Watch]) {
+        self.watches = watches
+        awake.set(!watches.isEmpty)
     }
 
     func answer(_ yes: Bool) { Task { await dive?.answer(yes) } }
@@ -174,15 +227,16 @@ final class Model: ObservableObject {
         brain.refreshIfOld()
         await session?.end()
         let folder = FileManager.default.temporaryDirectory
-        var recall: (@Sendable (String) async -> String)?
-        if knows { recall = { [weak self] about in await self?.lookUp(about) ?? "" } }
+        let tools = BrainTools(
+            recall: { [weak self] about in await self?.lookUp(about) ?? "" },
+            watch: { [weak self] call in await self?.answerWatch(call) ?? "" })
         let made = ClaudeSession(
             options: .init(claude: path, model: settings.model, about: About.text(hotkeys: HotkeyFile.read(), brain: brain.text)),
             folder: folder,
             act: { [weak self] arguments in
                 await self?.dive?.act(arguments) ?? ToolResult(text: "Teknikal Dive is closed")
             },
-            recall: recall,
+            brain: knows ? tools : nil,
             onEvent: { [weak self] event in
                 switch event {
                 case .finished(let text): await self?.dive?.finished(text)

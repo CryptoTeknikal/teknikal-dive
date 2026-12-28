@@ -144,6 +144,38 @@ grep -q '"question": 1, "state": "asking"' "$out/reports.jsonl"
 grep -q '"state": "done", "text": "Sudah, isinya masuk di TextEdit."' "$out/reports.jsonl"
 grep -q "from F - Assistant" "$out/said.txt"
 grep -q "TERKIRIM" "$out/sent.txt"
+
+pkill -x TeknikalDive
+mkdir "$out/assistant"
+mv "$out"/*.txt "$out"/*.jpg "$out/assistant"
+kept="$HOME/Library/Application Support/Teknikal Dive/watches.json"
+open "$HOME/Applications/Teknikal Dive.app" --args --say "kalau resepnya jadi, isi formnya terus kirim"
+for _ in $(seq 30); do
+  [ -f "$out/done.txt" ] && break
+  sleep 1
+done
+sleep 1
+screencapture -x "$out/watching.png"
+grep -q 'Watching "Resep edit klip podcast" (F - Assistant), working now' "$out/watch.txt"
+[ "$(stat -f %Lp "$kept")" = 600 ]
+[ ! -f "$out/sent.txt" ]
+pkill -x TeknikalDive
+sleep 1
+rm "$out/done.txt"
+open "$HOME/Applications/Teknikal Dive.app"
+sleep 6
+[ ! -f "$out/done.txt" ]
+echo "Hook di detik 0, terus klip penuh" >"$out/topic.txt"
+for _ in $(seq 75); do
+  [ -f "$out/done.txt" ] && break
+  sleep 1
+done
+screencapture -x "$out/watched.png"
+grep -q "Hook di detik 0, terus klip penuh" "$out/said.txt"
+grep -q "kalau resepnya jadi, isi formnya terus kirim" "$out/said.txt"
+grep -q "TERKIRIM" "$out/sent.txt"
+[ ! -f "$kept" ]
+grep -q 'Once \\"Resep edit klip podcast\\" is done: isi formnya terus kirim' "$out/turns.jsonl"
 out="$out/asked"
 
 grep -q "halo dari Teknikal Dive" "$out/textedit.txt"

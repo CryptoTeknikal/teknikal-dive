@@ -48,25 +48,32 @@ final class ClaudeSessionTests: XCTestCase {
         XCTAssertNotNil(odd["error"])
     }
 
-    func testRecallIsThereOnlyWithABrain() async throws {
+    func testTheBrainsToolsAreThereOnlyWithABrain() async throws {
         let list = Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)
         let call = Data(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"recall","arguments":{"about":"entin"}}}"#.utf8)
-        let find: @Sendable (String) async -> String = { "found \($0)" }
+        let brain = BrainTools(recall: { "found \($0)" }, watch: { "\($0.topic), \($0.then), \($0.isNext)" })
+        let wait = Data(
+            #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"watch","arguments":{"topic":"resep","then":"edit","next":true}}}"#
+                .utf8)
         let names = { (reply: Data?) in
             ((try self.json(reply)["result"] as? [String: Any])?["tools"] as? [[String: Any]])?.compactMap { $0["name"] as? String }
         }
         let without = await Tool.reply(to: list, act: nothing)
         XCTAssertEqual(try names(without), ["act"])
-        let with = await Tool.reply(to: list, act: nothing, recall: find)
-        XCTAssertEqual(try names(with), ["act", "recall"])
+        let with = await Tool.reply(to: list, act: nothing, brain: brain)
+        XCTAssertEqual(try names(with), ["act", "recall", "watch"])
         let refused = await Tool.reply(to: call, act: nothing)
         XCTAssertNotNil(try json(refused)["error"])
-        let found = try json(await Tool.reply(to: call, act: nothing, recall: find))["result"] as? [String: Any]
+        let found = try json(await Tool.reply(to: call, act: nothing, brain: brain))["result"] as? [String: Any]
         XCTAssertEqual((found?["content"] as? [[String: Any]])?.first?["text"] as? String, "found entin")
+        let watched = try json(await Tool.reply(to: wait, act: nothing, brain: brain))["result"] as? [String: Any]
+        XCTAssertEqual((watched?["content"] as? [[String: Any]])?.first?["text"] as? String, "resep, edit, true")
         let options = ClaudeSession.Options(claude: "c", model: "m")
         let server = Platform.current.server
         XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s").contains("mcp__\(server)__act"))
-        XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s", recalls: true).contains("mcp__\(server)__act,mcp__\(server)__recall"))
+        XCTAssertTrue(
+            ClaudeSession.arguments(options, socket: "/s", withBrain: true).contains(
+                "mcp__\(server)__act,mcp__\(server)__recall,mcp__\(server)__watch"))
     }
 
     func testLinesComeWholeHoweverTheyArrive() {

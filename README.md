@@ -93,7 +93,22 @@ switch "Learn from what you ask it" turns that off. The site needs these pages:
 | `POST /api/brain/recall` | Takes `{"question"}`, answers the pieces of your notes that fit, as text |
 | `GET /api/brain/asks` | Answers `{"orders": [...]}` as soon as there is one, or an empty list after 25 seconds. For the assistant, below |
 | `POST /api/brain/asks/<id>` | Takes `{"state", "text", "question", "did"}`: how an ask is going |
+| `POST /api/brain/topics` | Takes `{"about"}`, answers `{"topics": [{"id", "title", "agent", "state"}]}`, the ones whose name fits |
+| `GET /api/brain/topics/<id>` | How that topic stands, `{"id", "title", "agent", "state", "finished", "last"}`, and `answer` and `files` once it is finished. With `wait=1` it answers when it finishes, or after 25 seconds. `after=<last>` waits for a newer answer |
 | `POST /api/brain/turns` | Takes `{"turns": [{"id", "at", "app", "said", "did", "answer", "outcome"}]}`, one per request. 200 when kept |
+
+### When a topic is done
+
+The agents on that site work in topics, and an answer can take a while. Say "once the topic edit recipe is done,
+cut the clip in CapCut", and Dive waits for it, gets the answer and does the job by itself, without you saying it
+again.
+
+- The bar shows what it waits for. Press the x there, or say so, to call it off.
+- It starts once you leave the mouse and keyboard alone for 3 seconds, and waits while the Mac is locked or its
+  screen is off. Moving the mouse holds it and Esc twice stops it, as always.
+- It asks before it sends, deletes or pays as you set it for your own requests, and gives you 10 minutes to answer.
+- When the answer only asks you something, it says so and waits for the next one.
+- It keeps waiting after a restart, for a day at most. Your assistant cannot have it wait for a topic.
 
 ### Your assistant
 
@@ -124,6 +139,8 @@ An order is `{"id", "do": "ask", "from", "said"}`, `{"id", "do": "answer", "ques
 - **What you ask it** goes to that same site when you are signed in and "Learn from what you ask it" is
   on: your words, the app in front, the steps it took and its answer. Not the screen, not a picture.
   What it could not send yet waits in `~/Library/Application Support/Teknikal Dive`.
+- **The topics you have it wait for** come from that site, and their answers go to Claude. What it waits for is
+  kept in `~/Library/Application Support/Teknikal Dive`.
 - **What your assistant asks** comes from that site too, when you let it. The steps, questions and answer go
   back there. Not the screen, not a picture.
 - **Your keys** stay in the macOS Keychain. Nothing goes to Crypto Teknikal.

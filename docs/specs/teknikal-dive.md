@@ -72,6 +72,13 @@ Farhan first, for daily work. Then anyone with a Mac and Claude Code.
     Asking before it sends, deletes or pays is always on here, since the user may not be watching: the user
     answers on the Mac, or the assistant with the number of that question. These asks are not learned from.
 
+16. **Go on when a topic is done.** The user's agents answer in topics on the brain's site. With the tool `watch`,
+    "once topic X is done, edit it in CapCut" finds the topic, keeps the job on disk and waits for it, also after a
+    restart, for a day at most. When the topic is done the answer and the job become a request of the user's own: it
+    starts once the Mac is left alone for 3 seconds, follows their asking switch, and is learned from. An answer
+    that lacks what the job needs is not guessed around: Dive says what is missing and waits for the next one. The
+    bar lists what is waited for, with an x. An assistant's ask cannot set one, since those always confirm.
+
 ## Out of scope (v1)
 
 - Linux, iPhone. Windows has [a spec of its own](windows.md).
