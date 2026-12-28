@@ -20,6 +20,7 @@ jobs:
         with:
           swift-version: swift-6.2.3-release
           swift-build: 6.2.3-RELEASE
+      - run: windows/webview2.ps1
       - run: clang++ -std=c++17 -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH ci/shebang.cpp -o "$env:RUNNER_TEMP\shebang.exe"
       - run: swift test --parallel --filter DiveCoreTests
         env:
