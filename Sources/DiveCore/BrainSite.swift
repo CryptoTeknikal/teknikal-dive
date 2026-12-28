@@ -105,6 +105,25 @@ public struct BrainSite: Equatable, Sendable {
         }
     }
 
+    public func topics(about: String, token: String) async -> [Topic]? {
+        struct Topics: Decodable { let topics: [Topic] }
+        guard let (data, status) = await post("api/brain/topics", ["about": about], token), status == 200 else { return nil }
+        return try? JSONDecoder().decode(Topics.self, from: data).topics
+    }
+
+    public func look(at topic: String, after: String, waits: Bool, token: String) async -> TopicAnswer {
+        var place = URLComponents(url: page("api/brain/topics/\(topic)"), resolvingAgainstBaseURL: false)
+        place?.queryItems = [URLQueryItem(name: "after", value: after)] + (waits ? [URLQueryItem(name: "wait", value: "1")] : [])
+        guard let url = place?.url else { return .gone }
+        var request = URLRequest(url: url, timeoutInterval: waits ? 40 : 6)
+        request.httpShouldHandleCookies = false
+        request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
+        guard let (data, status) = try? await request.fetch() else { return .unreachable }
+        if status == 404 { return .gone }
+        guard status == 200, let look = try? JSONDecoder().decode(TopicLook.self, from: data) else { return .unreachable }
+        return .found(look)
+    }
+
     private func post(_ path: String, _ body: some Encodable, _ token: String) async -> (Data, Int)? {
         var request = URLRequest(url: page(path), timeoutInterval: 6)
         request.httpMethod = "POST"

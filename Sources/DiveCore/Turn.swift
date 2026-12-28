@@ -22,13 +22,13 @@ public actor TurnLog {
     static let most = 500
     static let batch = 20
 
-    private let file: URL
+    private let file: KeptFile<[Turn]>
     private var waiting: [Turn]
     private var isSending = false
 
     public init(file: URL) {
-        self.file = file
-        waiting = (try? JSONDecoder().decode([Turn].self, from: Data(contentsOf: file))) ?? []
+        self.file = KeptFile(url: file)
+        waiting = self.file.read() ?? []
     }
 
     public var count: Int { waiting.count }
@@ -56,15 +56,5 @@ public actor TurnLog {
         save()
     }
 
-    private func save() {
-        guard !waiting.isEmpty else {
-            try? FileManager.default.removeItem(at: file)
-            return
-        }
-        let folder = file.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(
-            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        try? JSONEncoder().encode(waiting).write(to: file, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-    }
+    private func save() { file.write(waiting) }
 }
