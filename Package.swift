@@ -3,7 +3,7 @@ import PackageDescription
 
 #if os(Windows)
     let targets: [Target] = [
-        .target(name: "CWindows", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]),
+        .target(name: "CWindows", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"), .define("NOMINMAX")]),
         .target(name: "DiveCore", dependencies: ["CWindows"], exclude: ["SocketServer.swift"]),
         .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore", "CWindows"]),
     ]
