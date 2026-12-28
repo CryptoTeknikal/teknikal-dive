@@ -21,9 +21,15 @@ jobs:
           swift-version: swift-6.2.3-release
           swift-build: 6.2.3-RELEASE
       - run: clang++ -std=c++17 -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH ci/shebang.cpp -o "$env:RUNNER_TEMP\shebang.exe"
-      - run: swift test --parallel
+      - run: swift test --parallel --filter DiveCoreTests
         env:
           DIVE_SHEBANG: ${{ runner.temp }}\shebang.exe
+      - run: ci/desktop.ps1
+      - run: |
+          Start-Process python -ArgumentList "-m http.server 8123 --bind 127.0.0.1 --directory ci" -WindowStyle Hidden
+          swift test --filter DiveWindowsTests
+        env:
+          DIVE_DESKTOP: 1
   mac:
     runs-on: macos-15-intel
     timeout-minutes: 30

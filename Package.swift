@@ -5,7 +5,9 @@ import PackageDescription
     let targets: [Target] = [
         .target(name: "CWindows", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"), .define("NOMINMAX")]),
         .target(name: "DiveCore", dependencies: ["CWindows"], exclude: ["SocketServer.swift"]),
+        .target(name: "DiveWindows", dependencies: ["DiveCore", "CWindows"]),
         .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore", "CWindows"]),
+        .testTarget(name: "DiveWindowsTests", dependencies: ["DiveWindows"]),
     ]
 #else
     var targets: [Target] = [
