@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <mutex>
-#include <string_view>
 #include <vector>
 
 #include "cwindows.h"
@@ -295,22 +294,18 @@ bool screen_focused(void *context, OnItem on_item) {
     return true;
 }
 
-int32_t screen_field(uint64_t *mark) {
+bool screen_field(void *context, OnText on_text) {
     Node node;
-    if (!automation || FAILED(automation->GetFocusedElementBuildCache(single.Get(), &node)) || !node) return -1;
+    if (!automation || FAILED(automation->GetFocusedElementBuildCache(single.Get(), &node)) || !node) return false;
     bool has_value = flag(node.Get(), UIA_IsValuePatternAvailablePropertyId, false);
     bool is_read_only = flag(node.Get(), UIA_ValueIsReadOnlyPropertyId, true);
-    if (!has_value || is_read_only || flag(node.Get(), UIA_IsPasswordPropertyId, false)) return -1;
+    if (!has_value || is_read_only || flag(node.Get(), UIA_IsPasswordPropertyId, false)) return false;
     VARIANT value;
     VariantInit(&value);
-    int32_t length = -1;
-    if (SUCCEEDED(node->GetCachedPropertyValue(UIA_ValueValuePropertyId, &value)) && value.vt == VT_BSTR) {
-        std::wstring_view held(value.bstrVal ? value.bstrVal : L"", SysStringLen(value.bstrVal));
-        length = (int32_t)held.size();
-        *mark = std::hash<std::wstring_view>()(held);
-    }
+    bool is_text = SUCCEEDED(node->GetCachedPropertyValue(UIA_ValueValuePropertyId, &value)) && value.vt == VT_BSTR;
+    if (is_text) on_text(context, (const uint16_t *)value.bstrVal, (int32_t)SysStringLen(value.bstrVal));
     VariantClear(&value);
-    return length;
+    return is_text;
 }
 
 bool screen_at(int32_t x, int32_t y, void *context, OnItem on_item) {

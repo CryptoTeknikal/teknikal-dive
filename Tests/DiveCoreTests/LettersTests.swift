@@ -3,74 +3,123 @@ import XCTest
 @testable import DiveCore
 
 final class LettersTests: XCTestCase {
-    private final class Slow {
+    private final class Field {
         var text: String
         var coming: [String] = []
         private(set) var reads = 0
 
         init(_ text: String) { self.text = text }
 
-        func read() -> Letters.Field? {
+        func read() -> [UInt16]? {
             reads += 1
             if !coming.isEmpty { text = coming.removeFirst() }
-            return Letters.Field(length: text.utf16.count, mark: UInt64(bitPattern: Int64(text.hashValue)))
+            return Array(text.utf16)
         }
     }
 
+    private func letters(in field: Field, after first: Character = "h", patience: Int = 1500) async -> Letters {
+        var letters = Letters(patience: .milliseconds(patience), read: field.read)
+        letters.send(first)
+        field.coming = [field.text, field.text + String(first)]
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
+        return letters
+    }
+
     func testWaitsUntilEveryLetterIsThere() async {
-        let field = Slow("a")
-        var letters = Letters(read: field.read)
-        letters.send(1)
-        XCTAssertTrue(letters.mayReplace)
-        field.coming = ["a", "a", "ab"]
-        await letters.arrive()
+        let field = Field("a")
+        var letters = await letters(in: field)
         XCTAssertFalse(letters.mayReplace)
-        letters.send(2)
-        field.coming = ["ab", "abc", "abcd"]
-        await letters.arrive()
-        XCTAssertEqual(field.text, "abcd")
+        "al".forEach { letters.send($0) }
+        field.coming = ["ah", "aha", "ahal"]
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
+        XCTAssertEqual(field.text, "ahal")
     }
 
     func testTheFirstLetterMayReplaceASelection() async {
-        let field = Slow("everything selected")
+        let field = Field("everything selected")
         var letters = Letters(read: field.read)
-        letters.send(1)
+        letters.send("h")
+        XCTAssertTrue(letters.mayReplace)
         field.coming = ["everything selected", "h"]
-        await letters.arrive()
-        letters.send(1)
+        _ = await letters.arrive()
+        letters.send("a")
         field.coming = ["h", "ha"]
-        await letters.arrive()
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
         XCTAssertEqual(field.text, "ha")
     }
 
     func testReturnMayEmptyTheField() async {
-        let field = Slow("")
-        var letters = Letters(read: field.read)
-        letters.send(1)
-        field.coming = ["h"]
-        await letters.arrive()
-        letters.send(1, mayReplace: true)
+        let field = Field("")
+        var letters = await letters(in: field)
+        letters.sendReturn()
+        XCTAssertTrue(letters.mayReplace)
         field.coming = ["h", ""]
-        await letters.arrive()
-        XCTAssertEqual(field.text, "")
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
         XCTAssertFalse(letters.mayReplace)
     }
 
-    func testAFieldThatNeverChangesIsWaitedForOnce() async {
-        let field = Slow("")
-        var letters = Letters(patience: .milliseconds(30), read: field.read)
-        letters.send(1)
-        await letters.arrive()
+    func testADroppedLetterIsAskedForAgain() async {
+        let field = Field("note: ")
+        var letters = await letters(in: field, patience: 400)
+        "alo dari".forEach { letters.send($0) }
+        field.coming = ["note: halo dri"]
+        let missing = await letters.arrive()
+        XCTAssertEqual(missing, Letters.Missing(erase: 7, retype: "alo dari"))
+        "alo dari".forEach { letters.send($0) }
+        field.coming = ["note: h", "note: halo dari"]
+        let again = await letters.arrive()
+        XCTAssertNil(again)
+        XCTAssertEqual(field.text, "note: halo dari")
+    }
+
+    func testNothingIsErasedThatItDidNotType() async {
+        let field = Field("note: ")
+        var letters = await letters(in: field, patience: 400)
+        "alo".forEach { letters.send($0) }
+        field.coming = ["note: hxy"]
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
         let reads = field.reads
-        letters.send(1)
-        await letters.arrive()
+        letters.send("!")
+        _ = await letters.arrive()
+        XCTAssertEqual(field.reads, reads)
+    }
+
+    func testAFieldThatHidesItsLastSpaceIsNotMended() async {
+        let field = Field("")
+        var letters = await letters(in: field)
+        "alo ".forEach { letters.send($0) }
+        field.coming = ["halo"]
+        let hidden = await letters.arrive()
+        XCTAssertNil(hidden)
+        letters.send("D")
+        field.coming = ["halo", "halo D"]
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
+        XCTAssertEqual(field.text, "halo D")
+    }
+
+    func testAFieldThatNeverChangesIsWaitedForOnce() async {
+        let field = Field("")
+        var letters = Letters(patience: .milliseconds(200), read: field.read)
+        letters.send("h")
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
+        let reads = field.reads
+        letters.send("a")
+        _ = await letters.arrive()
         XCTAssertEqual(field.reads, reads)
     }
 
     func testAnUnreadableFieldIsNotWaitedFor() async {
         var letters = Letters(read: { nil })
-        letters.send(1)
-        await letters.arrive()
+        letters.send("h")
+        let missing = await letters.arrive()
+        XCTAssertNil(missing)
         XCTAssertTrue(letters.mayReplace)
     }
 }

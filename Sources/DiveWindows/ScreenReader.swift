@@ -58,10 +58,16 @@ enum ScreenReader {
             title: withUnsafeBytes(of: found.title, text), frame: CGRect(found.area), isOutOfReach: found.is_out_of_reach)
     }
 
-    static func field() -> Letters.Field? {
-        var mark: UInt64 = 0
-        let length = screen_field(&mark)
-        return length < 0 ? nil : Letters.Field(length: Int(length), mark: mark)
+    static func field() -> [UInt16]? {
+        var found: [UInt16]?
+        withUnsafeMutablePointer(to: &found) { found in
+            _ = screen_field(found) { context, units, count in
+                guard let context else { return }
+                context.assumingMemoryBound(to: [UInt16]?.self).pointee = Array(
+                    UnsafeBufferPointer(start: units, count: units == nil ? 0 : Int(count)))
+            }
+        }
+        return found
     }
 
     static func read(within milliseconds: Int32) -> (found: [Seen], isCut: Bool) {
