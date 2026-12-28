@@ -52,9 +52,9 @@ public struct BrainSite: Equatable, Sendable {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["code": code, "verifier": verifier])
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, status) = try await request.fetch()
         let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        guard (response as? HTTPURLResponse)?.statusCode == 200, let token = json?["token"] as? String else {
+        guard status == 200, let token = json?["token"] as? String else {
             throw DiveError("The sign-in did not go through. Try again.")
         }
         return token
@@ -64,8 +64,8 @@ public struct BrainSite: Equatable, Sendable {
         var request = URLRequest(url: page("api/brain"), timeoutInterval: 6)
         request.httpShouldHandleCookies = false
         request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
-        guard let (data, response) = try? await URLSession.shared.data(for: request) else { return .unreachable }
-        switch (response as? HTTPURLResponse)?.statusCode {
+        guard let (data, status) = try? await request.fetch() else { return .unreachable }
+        switch status {
         case 200:
             let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? .nothingYet : .known(String(text.prefix(BrainSite.limit)))
@@ -93,9 +93,7 @@ public struct BrainSite: Equatable, Sendable {
         var request = URLRequest(url: page("api/brain/asks"), timeoutInterval: 40)
         request.httpShouldHandleCookies = false
         request.setValue("aw_session=\(token)", forHTTPHeaderField: "Cookie")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-            (response as? HTTPURLResponse)?.statusCode == 200
-        else { return nil }
+        guard let (data, status) = try? await request.fetch(), status == 200 else { return nil }
         return try? JSONDecoder().decode(Orders.self, from: data).orders
     }
 
@@ -115,10 +113,7 @@ public struct BrainSite: Equatable, Sendable {
         request.setValue(address.absoluteString, forHTTPHeaderField: "Origin")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(body)
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-            let status = (response as? HTTPURLResponse)?.statusCode
-        else { return nil }
-        return (data, status)
+        return try? await request.fetch()
     }
 
     private func page(_ path: String) -> URL { address.appendingPathComponent(path) }

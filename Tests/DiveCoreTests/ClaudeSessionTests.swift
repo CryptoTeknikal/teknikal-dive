@@ -22,7 +22,16 @@ final class ClaudeSessionTests: XCTestCase {
         try "#!/bin/bash\n\(body)\n".write(toFile: path, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
         addTeardownBlock { try? FileManager.default.removeItem(atPath: path) }
-        return path
+        #if os(Windows)
+            guard let shebang = ProcessInfo.processInfo.environment["DIVE_SHEBANG"] else {
+                throw XCTSkip("Set DIVE_SHEBANG to ci/shebang.cpp, built")
+            }
+            try FileManager.default.copyItem(atPath: shebang, toPath: path + ".exe")
+            addTeardownBlock { try? FileManager.default.removeItem(atPath: path + ".exe") }
+            return path + ".exe"
+        #else
+            return path
+        #endif
     }
 
     func testToolSpeaksMCP() async throws {

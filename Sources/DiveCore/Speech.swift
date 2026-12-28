@@ -69,8 +69,7 @@ public enum Speech {
     }
 
     private static func hear(_ samples: [Int16], _ options: SpeechOptions) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(for: request(samples, options))
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let (data, status) = try await request(samples, options).fetch()
         guard status == 200 else { throw problem(status, data, options.provider) }
         return data
     }

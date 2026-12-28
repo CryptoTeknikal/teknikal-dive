@@ -61,8 +61,7 @@ public struct Voice: Hashable, Identifiable, Sendable {
     }
 
     private static func fetch(_ request: URLRequest) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let (data, status) = try await request.fetch()
         guard status == 200 else { throw problem(status, data) }
         return data
     }
