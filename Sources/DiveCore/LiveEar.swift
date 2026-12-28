@@ -41,6 +41,7 @@ public actor LiveEar: Ear {
     }
 
     public func finish() async throws -> String {
+        if samples.count < Speech.shortest { isBroken = true }
         if !isBroken { await push(commit: true) }
         if !isBroken, let text = await committed(within: .seconds(4)) {
             socket.cancel(with: .normalClosure, reason: nil)
