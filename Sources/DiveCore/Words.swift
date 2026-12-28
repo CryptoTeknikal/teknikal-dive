@@ -30,7 +30,7 @@ public enum Narration {
         case .doubleClick: return "Double click \(place)"
         case .rightClick: return "Right click \(place)"
         case .type: return "Type \"\(text)\""
-        case .key: return "Press \(KeyCombo(step.text ?? "")?.symbols ?? text)"
+        case .key: return "Press \(KeyCombo(step.text ?? "")?.symbols() ?? text)"
         case .hotkey: return "Press \(text)" + (target.map { ", \(short($0.label))" } ?? "")
         case .scroll: return "Scroll \(text.isEmpty ? "down" : text)"
         case .wait: return "Wait"

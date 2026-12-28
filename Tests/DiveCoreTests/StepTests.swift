@@ -18,7 +18,7 @@ final class StepTests: XCTestCase {
         XCTAssertNil(KeyCombo("cmd+banana"))
         XCTAssertNil(KeyCombo("hyper+n"))
         XCTAssertNil(KeyCombo(""))
-        XCTAssertEqual(KeyCombo("ctrl+option+d")?.symbols, "⌃⌥D")
+        XCTAssertEqual(KeyCombo("ctrl+option+d")?.symbols(on: .mac), "⌃⌥D")
         XCTAssertEqual(KeyCombo(code: 49, modifiers: [.option])?.text, "option+space")
     }
 

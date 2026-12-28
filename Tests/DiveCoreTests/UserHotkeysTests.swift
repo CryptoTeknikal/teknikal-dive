@@ -96,7 +96,7 @@ final class UserHotkeysTests: XCTestCase {
     }
 
     func testOneThatSendsAsksFirst() {
-        let ask = AskFirst()
+        let ask = AskFirst(on: .mac)
         let front = Front(app: "Agents", bundleID: UserHotkeysTests.agents)
         let step = Step(.hotkey, text: "Caps Lock + Space")
         let sends = Target(role: "hotkey", label: "voice note, again to send it")

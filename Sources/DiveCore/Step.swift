@@ -57,10 +57,10 @@ public struct Step: Equatable, Sendable {
         }
     }
 
-    public var writes: Bool {
+    public func writes(on platform: Platform = .current) -> Bool {
         guard kind == .key else { return kind == .type }
-        guard let combo = KeyCombo(text ?? "") else { return false }
-        return combo.key.name.count == 1 && !combo.modifiers.contains(.command)
+        guard let combo = KeyCombo(text ?? "", on: platform) else { return false }
+        return combo.key.name.count == 1 && !combo.modifiers.contains(platform.shortcutKey)
     }
 
     private static func number(_ value: Any?) -> Double? {

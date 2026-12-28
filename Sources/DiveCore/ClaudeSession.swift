@@ -99,7 +99,7 @@ public actor ClaudeSession: Brain {
     static func arguments(_ options: Options, socket: String, recalls: Bool = false) -> [String] {
         let bridge = options.bridge + [socket]
         let servers: [String: Any] = [
-            "mcpServers": [Tool.server: ["command": bridge[0], "args": Array(bridge.dropFirst())]]
+            "mcpServers": [Platform.current.server: ["command": bridge[0], "args": Array(bridge.dropFirst())]]
         ]
         let config = (try? JSONSerialization.data(withJSONObject: servers)) ?? Data()
         return [
@@ -107,7 +107,7 @@ public actor ClaudeSession: Brain {
             "--model", options.model, "--effort", options.effort, "--tools", "", "--strict-mcp-config",
             "--mcp-config", String(decoding: config, as: UTF8.self),
             "--allowedTools", Tool.names(recalls: recalls), "--setting-sources", "",
-            "--system-prompt", Tool.prompt + options.about, "--no-session-persistence",
+            "--system-prompt", Tool.prompt() + options.about, "--no-session-persistence",
         ]
     }
 

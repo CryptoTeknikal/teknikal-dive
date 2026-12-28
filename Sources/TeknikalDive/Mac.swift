@@ -100,7 +100,7 @@ actor Mac: MacControl {
 
     private func wake(_ app: AXUIElement, _ bundleID: String) async {
         let electron = AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        let isBrowser = AskFirst.browsers.contains(bundleID)
+        let isBrowser = Platform.mac.browsers.contains(bundleID)
         if isBrowser { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
         if isBrowser || electron == .success { try? await Task.sleep(for: .milliseconds(500)) }
     }

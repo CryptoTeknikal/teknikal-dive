@@ -64,8 +64,9 @@ final class ClaudeSessionTests: XCTestCase {
         let found = try json(await Tool.reply(to: call, act: nothing, recall: find))["result"] as? [String: Any]
         XCTAssertEqual((found?["content"] as? [[String: Any]])?.first?["text"] as? String, "found entin")
         let options = ClaudeSession.Options(claude: "c", model: "m")
-        XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s").contains("mcp__mac__act"))
-        XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s", recalls: true).contains("mcp__mac__act,mcp__mac__recall"))
+        let server = Platform.current.server
+        XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s").contains("mcp__\(server)__act"))
+        XCTAssertTrue(ClaudeSession.arguments(options, socket: "/s", recalls: true).contains("mcp__\(server)__act,mcp__\(server)__recall"))
     }
 
     func testLinesComeWholeHoweverTheyArrive() {

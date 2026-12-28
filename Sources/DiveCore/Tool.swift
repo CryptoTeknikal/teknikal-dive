@@ -1,12 +1,12 @@
 import Foundation
 
 public enum Tool {
-    public static let server = "mac"
     public static let name = "act"
     public static let recall = "recall"
 
-    public static let prompt = """
-        You are Teknikal Dive. You control the user's Mac live while they watch and talk to you. Speed matters.
+    public static func prompt(on platform: Platform = .current) -> String {
+        """
+        You are Teknikal Dive. You control the user's \(platform.name) live while they watch and talk to you. Speed matters.
 
         - Each request comes with the screen as text: the app in front and its elements, each with a number.
         - Act at once with the act tool, without explaining first. Send every step you are sure of in one call; \
@@ -22,39 +22,45 @@ public enum Tool {
         - The user speaks, so words may be misheard: read them for what was meant. If the words are clearly not \
         for you (talk with someone else, a video playing), answer with only "-".
         - When done, or stuck, answer with one short sentence in the user's language. Check on the screen that it \
-        worked before saying so. No markdown.
+        worked before saying so. No markdown.\(platform.hint)
         """
+    }
 
-    static let schema: [String: Any] = [
-        "name": name,
-        "description": """
-            Run steps on the Mac in order and get the screen after them. With no steps it only looks. \
-            text is: the app's name for open_app, the address for open_url, what to type for type (\\n presses \
-            return), the shortcut for key (cmd+n, return, escape), the keys for hotkey, up or down for scroll, seconds for wait.
-            """,
-        "inputSchema": [
-            "type": "object",
-            "properties": [
-                "steps": [
-                    "type": "array",
-                    "items": [
-                        "type": "object",
-                        "properties": [
-                            "do": ["type": "string", "enum": Step.Kind.allCases.map(\.rawValue)],
-                            "element": ["type": "integer"],
-                            "x": ["type": "number"],
-                            "y": ["type": "number"],
-                            "text": ["type": "string"],
-                            "ask": ["type": "string"],
+    static func schema(on platform: Platform = .current) -> [String: Any] {
+        let kinds = Step.Kind.allCases.filter { platform.hasHotkeys || $0 != .hotkey }.map(\.rawValue)
+        let hotkeys = platform.hasHotkeys ? " the keys for hotkey," : ""
+        return [
+            "name": name,
+            "description": """
+                Run steps on the \(platform.name) in order and get the screen after them. With no steps it only looks. \
+                text is: the app's name for open_app, the address for open_url, what to type for type (\\n presses \
+                return), the shortcut for key (\(platform.shortcutExamples)),\(hotkeys) up or down for scroll, seconds \
+                for wait.
+                """,
+            "inputSchema": [
+                "type": "object",
+                "properties": [
+                    "steps": [
+                        "type": "array",
+                        "items": [
+                            "type": "object",
+                            "properties": [
+                                "do": ["type": "string", "enum": kinds],
+                                "element": ["type": "integer"],
+                                "x": ["type": "number"],
+                                "y": ["type": "number"],
+                                "text": ["type": "string"],
+                                "ask": ["type": "string"],
+                            ],
+                            "required": ["do"],
                         ],
-                        "required": ["do"],
                     ],
+                    "picture": ["type": "boolean", "description": "Also return a picture of the display"],
                 ],
-                "picture": ["type": "boolean", "description": "Also return a picture of the display"],
+                "required": ["steps"],
             ],
-            "required": ["steps"],
-        ],
-    ]
+        ]
+    }
 
     static let recallSchema: [String: Any] = [
         "name": recall,
@@ -72,7 +78,7 @@ public enum Tool {
     ]
 
     public static func names(recalls: Bool) -> String {
-        (recalls ? [name, recall] : [name]).map { "mcp__\(server)__\($0)" }.joined(separator: ",")
+        (recalls ? [name, recall] : [name]).map { "mcp__\(Platform.current.server)__\($0)" }.joined(separator: ",")
     }
 
     public static func reply(
@@ -91,7 +97,7 @@ public enum Tool {
                 "serverInfo": ["name": "teknikal-dive", "version": "1"],
             ]
         case "ping": answer["result"] = [String: Any]()
-        case "tools/list": answer["result"] = ["tools": find == nil ? [schema] : [schema, recallSchema]]
+        case "tools/list": answer["result"] = ["tools": find == nil ? [schema()] : [schema(), recallSchema]]
         case "tools/call" where params["name"] as? String == name:
             let result = await act(params["arguments"] as? [String: Any] ?? [:])
             answer["result"] = ["content": content(result)]

@@ -42,7 +42,7 @@ final class Settings: ObservableObject {
         language = saved.isEmpty ? Settings.languages[0].0 : saved
         words = store.string(forKey: "words") ?? ""
         brain = store.string(forKey: "brain") ?? ""
-        hotkey = store.string(forKey: "hotkey").flatMap(KeyCombo.init) ?? Settings.firstHotkey
+        hotkey = store.string(forKey: "hotkey").flatMap { KeyCombo($0) } ?? Settings.firstHotkey
         asksFirst = store.object(forKey: "asksFirst") as? Bool ?? true
         learns = store.object(forKey: "learns") as? Bool ?? true
         takesAsks = store.bool(forKey: "takesAsks")

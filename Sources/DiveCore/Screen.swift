@@ -10,6 +10,8 @@ public struct Target: Equatable, Sendable {
         self.label = label
         self.isSecure = isSecure
     }
+
+    var isWriting: Bool { role.hasPrefix("text") || role == "combobox" }
 }
 
 public struct Front: Equatable, Sendable {

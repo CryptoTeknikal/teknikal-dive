@@ -1,14 +1,12 @@
 import Foundation
 
 public enum Links {
-    private static let schemes: Set<String> = ["http", "https", "mailto", "x-apple.systempreferences"]
-
-    public static func url(_ text: String) -> URL? {
+    public static func url(_ text: String, on platform: Platform = .current) -> URL? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         let isLocal = text.hasPrefix("localhost")
         if !isLocal, let url = URL(string: text), let scheme = url.scheme?.lowercased(), !scheme.contains(".") {
-            return schemes.contains(scheme) ? url : nil
+            return platform.linkSchemes.contains(scheme) ? url : nil
         }
         return URL(string: (isLocal ? "http://" : "https://") + text)
     }
