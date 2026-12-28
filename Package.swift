@@ -2,8 +2,16 @@
 import PackageDescription
 
 #if os(Windows)
+    let webview = Context.packageDirectory + "/.webview2/package/build/native"
     let targets: [Target] = [
-        .target(name: "CWindows", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"), .define("NOMINMAX")]),
+        .target(
+            name: "CWindows",
+            cxxSettings: [
+                .define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"), .define("NOMINMAX"),
+                .define("UNICODE"),
+                .unsafeFlags(["-I\(webview)/include"]),
+            ],
+            linkerSettings: [.unsafeFlags(["-L\(webview)/x64"]), .linkedLibrary("WebView2LoaderStatic")]),
         .target(name: "DiveCore", dependencies: ["CWindows"], exclude: ["SocketServer.swift"]),
         .target(name: "DiveWindows", dependencies: ["DiveCore", "CWindows"]),
         .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore", "CWindows"]),
