@@ -21,16 +21,18 @@ final class BrainSiteTests: XCTestCase {
     }
 
     func testASiteThatIsNotThereIsUnreachable() async throws {
-        let answer = await BrainSite("http://127.0.0.1:9")?.ask(token: "t")
+        let site = try XCTUnwrap(BrainSite("http://127.0.0.1:9"))
+        async let asked = site.ask(token: "t")
+        async let found = site.recall("budi", token: "t")
+        async let kept = site.keep([Turn(said: "halo")], token: "t")
+        async let ordered = site.orders(token: "t")
+        async let reported = site.report(Report(.done), on: "a1", token: "t")
+        let (answer, pieces, sent, orders, told) = await (asked, found, kept, ordered, reported)
         XCTAssertEqual(answer, .unreachable)
-        let found = await BrainSite("http://127.0.0.1:9")?.recall("budi", token: "t")
-        XCTAssertNil(found)
-        let kept = await BrainSite("http://127.0.0.1:9")?.keep([Turn(said: "halo")], token: "t")
-        XCTAssertEqual(kept, .later)
-        let orders = await BrainSite("http://127.0.0.1:9")?.orders(token: "t")
+        XCTAssertNil(pieces)
+        XCTAssertEqual(sent, .later)
         XCTAssertNil(orders)
-        let reported = await BrainSite("http://127.0.0.1:9")?.report(Report(.done), on: "a1", token: "t")
-        XCTAssertEqual(reported, .later)
+        XCTAssertEqual(told, .later)
     }
 
     func testAgainstARealSite() async throws {

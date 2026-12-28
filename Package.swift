@@ -1,10 +1,18 @@
 // swift-tools-version:5.9
 import PackageDescription
 
-var targets: [Target] = [
-    .target(name: "DiveCore"),
-    .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore"]),
-]
+#if os(Windows)
+    let targets: [Target] = [
+        .target(name: "CWindows", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]),
+        .target(name: "DiveCore", dependencies: ["CWindows"], exclude: ["SocketServer.swift"]),
+        .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore", "CWindows"]),
+    ]
+#else
+    var targets: [Target] = [
+        .target(name: "DiveCore", exclude: ["WindowsLink.swift", "WindowsSocketServer.swift"]),
+        .testTarget(name: "DiveCoreTests", dependencies: ["DiveCore"]),
+    ]
+#endif
 #if os(macOS)
     targets += [
         .executableTarget(name: "TeknikalDive", dependencies: ["DiveCore"]),
@@ -12,4 +20,5 @@ var targets: [Target] = [
     ]
 #endif
 
-let package = Package(name: "TeknikalDive", platforms: [.macOS(.v14)], targets: targets)
+let package = Package(
+    name: "TeknikalDive", platforms: [.macOS(.v14)], targets: targets, cxxLanguageStandard: .cxx17)

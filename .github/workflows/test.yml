@@ -11,6 +11,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: swift test
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - run: clang++ -std=c++17 -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH ci/shebang.cpp -o "$env:RUNNER_TEMP\shebang.exe"
+      - run: swift test --parallel
+        env:
+          DIVE_SHEBANG: ${{ runner.temp }}\shebang.exe
   mac:
     runs-on: macos-15-intel
     timeout-minutes: 30

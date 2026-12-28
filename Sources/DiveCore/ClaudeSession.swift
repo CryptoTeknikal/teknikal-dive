@@ -22,17 +22,17 @@ public actor ClaudeSession: Brain {
         public var claude: String
         public var model: String
         public var effort: String
-        public var netcat: String
+        public var bridge: [String]
         public var about: String
 
         public init(
-            claude: String, model: String, effort: String = "low", netcat: String = "/usr/bin/nc",
-            about: String = ""
+            claude: String, model: String, effort: String = "low",
+            bridge: [String] = ["/usr/bin/nc", "-U"], about: String = ""
         ) {
             self.claude = claude
             self.model = model
             self.effort = effort
-            self.netcat = netcat
+            self.bridge = bridge
             self.about = about
         }
     }
@@ -97,8 +97,9 @@ public actor ClaudeSession: Brain {
     }
 
     static func arguments(_ options: Options, socket: String, recalls: Bool = false) -> [String] {
+        let bridge = options.bridge + [socket]
         let servers: [String: Any] = [
-            "mcpServers": [Tool.server: ["command": options.netcat, "args": ["-U", socket]]]
+            "mcpServers": [Tool.server: ["command": bridge[0], "args": Array(bridge.dropFirst())]]
         ]
         let config = (try? JSONSerialization.data(withJSONObject: servers)) ?? Data()
         return [
