@@ -51,7 +51,7 @@ static NOTIFYICONDATAW tray = {sizeof tray};
 static POINT grip;
 static uint16_t hotkey_code;
 static std::wstring data_folder;
-static int attempt;
+static int attempt, looks;
 static bool is_tray_listening, is_settings_wanted;
 
 static void run(const std::function<void()> &work) { SendMessageW(host, run_message, 0, (LPARAM)&work); }
@@ -127,6 +127,18 @@ static HRESULT failed(Page &page, ICoreWebView2ProcessFailedEventArgs *arguments
     return S_OK;
 }
 
+static void load(Page &page) { page.view->Navigate((L"https://dive.example/" + page.name + L".html").c_str()); }
+
+static void open_view(Page &page);
+
+static void look_again() {
+    static const int most_looks = 4;
+    if (++looks == most_looks * (attempt + 1)) return reopen_soon();
+    if (looks % 2 == 0) return;
+    for (Page *page : {&bar, &settings})
+        if (page->view && !page->is_loaded) load(*page);
+}
+
 static void set_up(Page &page) {
     ComPtr<ICoreWebView2Settings> options;
     page.view->get_Settings(&options);
@@ -152,7 +164,9 @@ static void set_up(Page &page) {
                 BOOL is_success = FALSE;
                 arguments->get_IsSuccess(&is_success);
                 if (!is_success) return S_OK;
+                bool is_first = !page.is_loaded;
                 page.is_loaded = true;
+                if (&page == &bar && is_first) open_view(settings);
                 if (bar.is_loaded && settings.is_loaded) KillTimer(host, watch_timer);
                 for (const std::wstring &json : page.waiting) page.view->PostWebMessageAsJson(json.c_str());
                 page.waiting.clear();
@@ -180,7 +194,7 @@ static void set_up(Page &page) {
         &token);
     fill(page);
     page.controller->put_IsVisible(IsWindowVisible(page.window));
-    page.view->Navigate((L"https://dive.example/" + page.name + L".html").c_str());
+    load(page);
 }
 
 static void open_view(Page &page) {
@@ -217,7 +231,8 @@ static std::wstring browser_arguments() {
 static bool open_pages() {
     ComPtr<CoreWebView2EnvironmentOptions> options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
     options->put_AdditionalBrowserArguments(browser_arguments().c_str());
-    SetTimer(host, watch_timer, 12000, nullptr);
+    looks = 0;
+    SetTimer(host, watch_timer, 3000, nullptr);
     return SUCCEEDED(CreateCoreWebView2EnvironmentWithOptions(
         nullptr, data_folder.c_str(), options.Get(),
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
@@ -229,7 +244,6 @@ static bool open_pages() {
                 }
                 environment = made;
                 open_view(bar);
-                if (mine == attempt) open_view(settings);
                 return S_OK;
             })
             .Get()));
@@ -273,7 +287,7 @@ static LRESULT CALLBACK handle(HWND window, UINT message, WPARAM word, LPARAM ex
         case WM_TIMER:
             if (word == drag_timer) drag();
             if (word == hotkey_timer) watch_hotkey();
-            if (word == watch_timer) reopen_soon();
+            if (word == watch_timer) look_again();
             if (word == reopen_timer) {
                 KillTimer(host, reopen_timer);
                 if (!open_pages()) reopen_soon();
@@ -480,7 +494,11 @@ void ui_say(const char *title, const char *text) {
 bool ui_is_only(void) {
     CreateMutexW(nullptr, FALSE, L"Local\\TeknikalDive");
     if (GetLastError() != ERROR_ALREADY_EXISTS) return true;
-    HWND first = FindWindowW(L"TeknikalDive", L"Teknikal Dive Host");
+    HWND first = nullptr;
+    for (int tries = 0; tries < 100 && !first; tries++) {
+        first = FindWindowW(L"TeknikalDive", L"Teknikal Dive Host");
+        if (!first) Sleep(100);
+    }
     if (first) PostMessageW(first, tray_message, 0, WM_LBUTTONUP);
     return false;
 }
