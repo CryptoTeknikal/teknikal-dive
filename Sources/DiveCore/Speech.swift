@@ -46,7 +46,11 @@ public protocol Ear: Sendable {
 
 public enum Speech {
     public static func ear(_ options: SpeechOptions) -> Ear {
-        options.provider == .elevenlabs ? LiveEar(options) : WholeEar(options)
+        #if os(Windows)
+            return WholeEar(options)
+        #else
+            return options.provider == .elevenlabs ? LiveEar(options) : WholeEar(options)
+        #endif
     }
 
     public static func transcribe(_ samples: [Int16], _ options: SpeechOptions) async throws -> String {

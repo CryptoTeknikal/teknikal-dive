@@ -1,5 +1,6 @@
 #if os(Windows)
     import CWindows
+    import FoundationNetworking
     import XCTest
 
     @testable import DiveCore
@@ -22,6 +23,39 @@
             XCTAssertLessThanOrEqual(link_read(link, &chunk, 65536), 0)
             link_close(link)
             XCTAssertFalse(FileManager.default.fileExists(atPath: server.path))
+        }
+
+        func testAMinuteOfSpeechIsSentWhole() async throws {
+            let script = """
+                from http.server import BaseHTTPRequestHandler, HTTPServer
+                class Counter(BaseHTTPRequestHandler):
+                    def do_POST(self):
+                        text = f"{len(self.rfile.read(int(self.headers['Content-Length'])))} {self.headers['xi-api-key']}".encode()
+                        self.send_response(201)
+                        self.end_headers()
+                        self.wfile.write(text)
+                server = HTTPServer(("127.0.0.1", 0), Counter)
+                print(server.server_port, flush=True)
+                server.handle_request()
+                """
+            let server = Process()
+            let output = Pipe()
+            server.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\cmd.exe")
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("counter-\(UUID().uuidString).py")
+            try Data(script.utf8).write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            server.arguments = ["/d", "/c", "python", file.path]
+            server.standardOutput = output
+            try server.run()
+            let port = String(decoding: output.fileHandleForReading.availableData, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/speech?of=1")!, timeoutInterval: 10)
+            request.httpMethod = "POST"
+            request.setValue("kunci", forHTTPHeaderField: "xi-api-key")
+            request.httpBody = Data(repeating: 7, count: 1_920_000)
+            let (data, status) = try await request.fetch()
+            XCTAssertEqual(status, 201)
+            XCTAssertEqual(String(decoding: data, as: UTF8.self), "1920000 kunci")
         }
 
         func testAProgramCanWriteItsErrorsNowhere() throws {
