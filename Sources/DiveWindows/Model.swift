@@ -176,6 +176,7 @@ final class Model {
     }
 
     private func show(_ event: DiveEvent) {
+        stage.pointer.follow(event, textSize: settings.textSize)
         if bar.question != nil { speaker.stop() }
         bar.question = nil
         switch event {

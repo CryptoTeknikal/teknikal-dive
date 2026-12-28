@@ -28,6 +28,12 @@ extension CGRect {
     var middle: CGPoint { CGPoint(x: midX, y: midY) }
 }
 
+extension Area {
+    init(_ frame: CGRect) {
+        self.init(left: Int32(frame.minX), top: Int32(frame.minY), right: Int32(frame.maxX), bottom: Int32(frame.maxY))
+    }
+}
+
 struct Window {
     let front: Front
     let title: String

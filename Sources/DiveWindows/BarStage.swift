@@ -8,6 +8,7 @@ final class BarStage: Stage {
     private var place: BarPlace?
     private var isDragging = false
     private(set) var isShown = false
+    let pointer = Pointer()
     private let save: ([Double]) -> Void
 
     init(place saved: [Double]?, save: @escaping ([Double]) -> Void) {
@@ -67,17 +68,23 @@ final class BarStage: Stage {
         return found
     }
 
-    nonisolated func glide(to point: CGPoint, marking frame: CGRect?) async -> Bool { true }
-    nonisolated func hover(over frame: CGRect) async {}
-    nonisolated func press() async {}
-    nonisolated func unmark() async {}
+    nonisolated func glide(to point: CGPoint, marking frame: CGRect?) async -> Bool {
+        await pointer.glide(to: point, marking: frame)
+    }
+
+    nonisolated func hover(over frame: CGRect) async { pointer.hover(over: frame) }
+    nonisolated func press() async { pointer_press() }
+    nonisolated func unmark() async { pointer_unmark() }
 
     nonisolated func stepAside(_ aside: Bool) async {
         ui_step_aside(aside)
         if aside { try? await Task.sleep(for: .milliseconds(20)) }
     }
 
-    nonisolated func leavePicture(_ left: Bool) async { ui_leave_picture(left) }
+    nonisolated func leavePicture(_ left: Bool) async {
+        pointer_leave_picture(left)
+        ui_leave_picture(left)
+    }
 
     nonisolated func giveKeysBack() async {
         ui_give_keys_back()

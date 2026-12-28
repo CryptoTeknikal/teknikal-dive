@@ -29,6 +29,16 @@ bool ui_is_only(void);
 void ui_stop(void);
 void ui_say(const char *title, const char *text);
 
+void pointer_start(void);
+void pointer_say(const char *text, double scale);
+void pointer_glide(int32_t x, int32_t y, double seconds);
+void pointer_where(int32_t *x, int32_t *y);
+void pointer_mark(Area area);
+void pointer_unmark(void);
+void pointer_press(void);
+void pointer_leave(void);
+void pointer_leave_picture(bool is_left);
+
 void quiet_console(void);
 bool watch_user(OnMessage on_message);
 
