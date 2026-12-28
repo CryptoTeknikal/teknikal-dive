@@ -125,7 +125,7 @@ public actor ClaudeSession: Brain {
         claude.environment = ProcessInfo.processInfo.environment.merging(["MCP_TOOL_TIMEOUT": "600000"]) { $1 }
         claude.standardInput = stdin
         claude.standardOutput = output
-        claude.standardError = FileHandle.nullDevice
+        claude.standardError = FileHandle.nowhere
         claude.terminationHandler = { [weak self] ended in
             Task { await self?.died(ended) }
         }
