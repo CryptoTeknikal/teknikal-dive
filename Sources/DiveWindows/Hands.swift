@@ -3,6 +3,7 @@ import DiveCore
 import Foundation
 
 struct Hands {
+    private static let shift: UInt16 = 0x10
     private static let refused = DiveError("Windows did not let Teknikal Dive use the mouse and keyboard there")
 
     static var cursor: CGPoint {
@@ -25,15 +26,44 @@ struct Hands {
     }
 
     func type(_ text: String) async throws {
+        var letters = Letters(read: ScreenReader.field)
+        var isShifted = false
+        defer { if isShifted { _ = hands_key(Hands.shift, false) } }
+
+        func shift(_ isDown: Bool) async throws {
+            guard isDown != isShifted else { return }
+            await letters.arrive()
+            await pause(12)
+            try check(hands_key(Hands.shift, isDown))
+            isShifted = isDown
+            await pause(12)
+        }
+
         for (index, line) in text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n").enumerated() {
-            if index > 0 { try await press(KeyCombo(key: .returnKey, modifiers: [])) }
+            if index > 0 {
+                try await shift(false)
+                await letters.arrive()
+                try await press(KeyCombo(key: .returnKey, modifiers: []))
+                letters.send(1, mayReplace: true)
+            }
             for character in line {
+                if letters.mayReplace { await letters.arrive() }
                 let units = Array(String(character).utf16)
-                let settling = hands_write(units, Int32(units.count))
-                try check(settling >= 0)
-                await pause(Int(settling))
+                var stroke = Stroke()
+                if units.count == 1, hands_stroke(units[0], &stroke) {
+                    try await shift(stroke.needs_shift)
+                    try check(hands_key(stroke.code, true) && hands_key(stroke.code, false))
+                    await pause(6)
+                } else {
+                    try await shift(false)
+                    try check(hands_write(units, Int32(units.count)))
+                    await pause(40)
+                }
+                letters.send(units.count)
             }
         }
+        try await shift(false)
+        if !text.hasSuffix("\n") { await letters.arrive() }
     }
 
     func press(_ combo: KeyCombo) async throws {
@@ -67,7 +97,7 @@ struct Hands {
     private func pause(_ milliseconds: Int) async { try? await Task.sleep(for: .milliseconds(milliseconds)) }
 
     private static let modifiers: [(KeyCombo.Modifier, UInt16)] = [
-        (.control, 0x11), (.option, 0x12), (.shift, 0x10), (.command, 0x5B),
+        (.control, 0x11), (.option, 0x12), (.shift, shift), (.command, 0x5B),
     ]
 
     private static let codes: [String: UInt16] = [

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <mutex>
+#include <string_view>
 #include <vector>
 
 #include "cwindows.h"
@@ -40,6 +41,7 @@ static ComPtr<IUIAutomationCacheRequest> request(TreeScope scope) {
           UIA_IsEnabledPropertyId, UIA_HasKeyboardFocusPropertyId, UIA_HelpTextPropertyId, UIA_ValueValuePropertyId,
           UIA_ValueIsReadOnlyPropertyId, UIA_ToggleToggleStatePropertyId, UIA_AriaRolePropertyId,
           UIA_IsInvokePatternAvailablePropertyId, UIA_IsOffscreenPropertyId, UIA_IsTogglePatternAvailablePropertyId,
+          UIA_IsValuePatternAvailablePropertyId,
           UIA_SelectionItemIsSelectedPropertyId, UIA_NativeWindowHandlePropertyId})
         made->AddProperty(property);
     ComPtr<IUIAutomationCondition> view;
@@ -291,6 +293,24 @@ bool screen_focused(void *context, OnItem on_item) {
     if ((DWORD)process == GetCurrentProcessId()) return false;
     hand_over(describe(node.Get()), context, on_item);
     return true;
+}
+
+int32_t screen_field(uint64_t *mark) {
+    Node node;
+    if (!automation || FAILED(automation->GetFocusedElementBuildCache(single.Get(), &node)) || !node) return -1;
+    bool has_value = flag(node.Get(), UIA_IsValuePatternAvailablePropertyId, false);
+    bool is_read_only = flag(node.Get(), UIA_ValueIsReadOnlyPropertyId, true);
+    if (!has_value || is_read_only || flag(node.Get(), UIA_IsPasswordPropertyId, false)) return -1;
+    VARIANT value;
+    VariantInit(&value);
+    int32_t length = -1;
+    if (SUCCEEDED(node->GetCachedPropertyValue(UIA_ValueValuePropertyId, &value)) && value.vt == VT_BSTR) {
+        std::wstring_view held(value.bstrVal ? value.bstrVal : L"", SysStringLen(value.bstrVal));
+        length = (int32_t)held.size();
+        *mark = std::hash<std::wstring_view>()(held);
+    }
+    VariantClear(&value);
+    return length;
 }
 
 bool screen_at(int32_t x, int32_t y, void *context, OnItem on_item) {

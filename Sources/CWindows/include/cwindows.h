@@ -50,6 +50,7 @@ void screen_begin(void);
 bool screen_front(FrontWindow *front);
 bool screen_read(int32_t milliseconds, int32_t most, void *context, OnItem on_item);
 bool screen_focused(void *context, OnItem on_item);
+int32_t screen_field(uint64_t *mark);
 bool screen_at(int32_t x, int32_t y, void *context, OnItem on_item);
 bool screen_item(int32_t index, void *context, OnItem on_item);
 bool screen_press(int32_t index);
@@ -58,12 +59,18 @@ bool screen_picture(int32_t x, int32_t y, int32_t widest, void *context, OnPictu
 
 typedef enum { HAND_LEFT, HAND_RIGHT } HandButton;
 
+typedef struct {
+    uint16_t code;
+    bool needs_shift;
+} Stroke;
+
 void hands_cursor(int32_t *x, int32_t *y);
 void hands_put_cursor(int32_t x, int32_t y);
 bool hands_move(int32_t x, int32_t y);
 bool hands_button(HandButton button, bool is_down);
 bool hands_wheel(int32_t notches);
-int32_t hands_write(const uint16_t *units, int32_t count);
+bool hands_stroke(uint16_t unit, Stroke *stroke);
+bool hands_write(const uint16_t *units, int32_t count);
 bool hands_key(uint16_t code, bool is_down);
 uint16_t hands_code(uint16_t character);
 
