@@ -1,3 +1,4 @@
+param([string]$Checks = "e2e")
 $ErrorActionPreference = "Stop"
 $app = "$env:LOCALAPPDATA\Programs\Teknikal Dive"
 $version = (Get-Content VERSION).Trim()
@@ -10,11 +11,12 @@ if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Teknikal
 ci\desktop.ps1
 python -m pip install --quiet --disable-pip-version-check pillow uiautomation
 $env:PYTHONUTF8 = "1"
-python ci\windows_e2e.py "$PWD\dist\shebang.exe"
+if ($Checks -eq "voice") { ci\windows_services.ps1 }
+python "ci\windows_$Checks.py" "$PWD\dist\shebang.exe"
 $isWorking = $LASTEXITCODE -eq 0
 
 Start-Process "$app\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
 Start-Sleep 3
 if (Test-Path "$app\TeknikalDive.exe") { throw "The uninstaller left the app behind" }
 if (-not $isWorking) { exit 1 }
-"Installer and app: passed"
+"Installer and ${Checks}: passed"
