@@ -49,6 +49,13 @@ struct Settings: Codable, Equatable {
     var combo: KeyCombo { KeyCombo(hotkey) ?? KeyCombo("control+option+d")! }
     var spoken: [String] { language == "any" ? [] : language.split(separator: ",").map(String.init) }
 
+    var speech: SpeechOptions {
+        let hints = words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return SpeechOptions(
+            provider: speechProvider, key: Secrets.read(speechProvider), languages: spoken,
+            words: hints.filter { !$0.isEmpty })
+    }
+
     private static func json(_ data: Data) -> [String: Any]? {
         try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }

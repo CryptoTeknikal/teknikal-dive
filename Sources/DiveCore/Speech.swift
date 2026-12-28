@@ -144,11 +144,11 @@ public enum Speech {
         return data
     }
 
-    static func pcm(_ samples: [Int16]) -> Data {
+    public static func pcm(_ samples: [Int16]) -> Data {
         samples.map(\.littleEndian).withUnsafeBytes { Data($0) }
     }
 
-    static func samples(from pcm: Data) -> [Int16] {
+    public static func samples(from pcm: Data) -> [Int16] {
         let bytes = [UInt8](pcm)
         return stride(from: 0, to: bytes.count - 1, by: 2).map {
             Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8)
