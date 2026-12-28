@@ -3,15 +3,13 @@ on:
   push:
     branches: [main]
     paths: [VERSION]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   mac:
     runs-on: macos-15-intel
     timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
       - run: ci/identity.sh
@@ -20,7 +18,41 @@ jobs:
           DIVE_SIGNING_PASSWORD: ${{ secrets.DIVE_SIGNING_PASSWORD }}
       - run: ./dmg.sh
       - run: ci/check_dmg.sh
-      - run: |
-          version="$(cat VERSION)"
-          gh release create "v$version" dist/Teknikal-Dive.dmg --target "$GITHUB_SHA" \
-            --title "Teknikal Dive $version" --notes-file .github/release-notes.md --generate-notes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/Teknikal-Dive.dmg
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: compnerd/gha-setup-swift@57fe462cd3c7b05ae8fcff79b00719312e305257
+        with:
+          swift-version: swift-6.2.3-release
+          swift-build: 6.2.3-RELEASE
+      - run: windows/build.ps1
+      - run: clang++ -std=c++17 -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH -static ci/shebang.cpp -o dist/shebang.exe
+      - run: ci/windows_check.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Teknikal-Dive-Setup.exe
+          if-no-files-found: error
+  publish:
+    needs: [mac, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ci/publish.sh

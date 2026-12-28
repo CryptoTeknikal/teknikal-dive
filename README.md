@@ -1,16 +1,16 @@
 # Teknikal Dive
 
-Say what you want and watch your Mac do it: open apps, click, type, scroll. It runs on the Claude
+Say what you want and watch your Mac or Windows PC do it: open apps, click, type, scroll. It runs on the Claude
 plan you already have, through your own Claude Code. By Crypto Teknikal.
 
 ## What you need
 
-- A Mac with macOS 14 or later.
+- A Mac with macOS 14 or later, or a PC with Windows 11.
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in: run `claude` once.
 - A speech key. [Groq](https://console.groq.com/keys) is the default and has a free tier. ElevenLabs
   and OpenAI work too, and are paid.
 
-## Install
+## Install on a Mac
 
 1. Download `Teknikal-Dive.dmg` from [Releases](https://github.com/CryptoTeknikal/teknikal-dive/releases/latest),
    open it, and drag Teknikal Dive to Applications.
@@ -20,6 +20,21 @@ plan you already have, through your own Claude Code. By Crypto Teknikal.
 The settings window opens by itself and shows what is still missing: Claude, three permissions, and
 the speech key. The app then lives in the menu bar. macOS asks once in a while whether it may still
 record the screen: that is macOS's own reminder.
+
+## Install on Windows
+
+1. Download `Teknikal-Dive-Setup.exe` from [Releases](https://github.com/CryptoTeknikal/teknikal-dive/releases/latest)
+   and run it. It installs for you only and needs no admin rights.
+2. Windows shows "Windows protected your PC", because it is not signed: press More info, then Run anyway. A PC
+   with Smart App Control on can block it outright.
+
+The settings window opens by itself and shows what is still missing: Claude and the speech key. The app then
+lives in the notification area, next to the clock. It works like it does on a Mac, with these differences:
+
+- The hotkey is Control Alt D, and the text size is Control + and Control -.
+- An app that runs as administrator takes no clicks or keys from it.
+- [Your brain](#your-brain), [your assistant](#your-assistant) and your own hotkeys are not on Windows yet.
+- Your keys stay in Windows Credential Manager.
 
 ## Use
 
@@ -118,13 +133,18 @@ fast moving screens are not for it.
 
 ## Develop
 
-`./build.sh` builds it from the source, puts it in `~/Applications` and opens it. It needs Xcode or its
+On a Mac, `./build.sh` builds it from the source, puts it in `~/Applications` and opens it. It needs Xcode or its
 command line tools (`xcode-select --install`).
 
+On Windows, `windows/build.ps1` makes the installer. It needs Swift 6.2, Visual Studio's C++ tools and
+[Inno Setup](https://jrsoftware.org/isinfo.php).
+
 The version is major.minor.patch, in `VERSION`. A merge to `main` that changes that file publishes a
-release with the disk image.
+release with the disk image and the installer. Running the release job by hand adds a file that the release of
+this version does not have yet.
 
 `swift test` runs the core's tests, on Linux too. `ci/e2e.sh` drives the real app on a CI Mac, with a
-scripted Claude. How it is put together: [the spec](docs/specs/teknikal-dive.md).
+scripted Claude, and `ci/windows_check.ps1` does the same on Windows. How it is put together:
+[the spec](docs/specs/teknikal-dive.md) and [the one for Windows](docs/specs/windows.md).
 
 Teknikal Dive is not made or endorsed by Anthropic. MIT license.

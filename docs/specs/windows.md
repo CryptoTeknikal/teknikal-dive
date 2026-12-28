@@ -73,10 +73,11 @@ On GitHub's Windows Server 2025 machine, with a throwaway program. Not a normal 
 
 - `DiveCore`, shared: what is Mac only in it today moves behind one description of the system (its name in the
   prompt, its keys, its messengers and browsers). The bridge to Claude is the app itself in place of `nc`.
-- `CWindows`, a small C++ part: reading the screen (UI Automation), clicks and keys (SendInput), pictures, the
-  microphone and speaker with Windows' own echo canceller (WASAPI), the hotkey, the notification area.
+- `CWindows`, a small C++ part: reading the screen (UI Automation), clicks and keys (SendInput), pictures,
+  the hotkey, the notification area.
 - `TeknikalDiveWindows`, Swift: the same flow as the Mac's Model. The bar and settings are drawn with WebView2,
-  which comes with Windows 11. The blue cursor is a see-through window that clicks pass through.
+  which comes with Windows 11. The bar's page also holds the microphone and the speaker, with the echo canceller
+  browsers use for calls. The blue cursor is a see-through window that clicks pass through.
 - Inno Setup, already on GitHub's Windows machines, makes the installer. It carries Swift's own files, because
   Swift cannot yet put them inside one program on Windows, and fetches WebView2 when a PC lacks it. The release job
   builds both files and publishes only when both passed.
