@@ -149,7 +149,7 @@ def setting(name):
 
 
 def clear_desktop():
-    for name in ("wsl", "SearchHost", "StartMenuExperienceHost"):
+    for name in ("wsl", "OneDrive", "SearchHost", "StartMenuExperienceHost"):
         subprocess.run(["taskkill", "/f", "/im", f"{name}.exe"], capture_output=True)
     time.sleep(1)
 
