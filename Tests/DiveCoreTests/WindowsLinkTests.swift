@@ -23,5 +23,16 @@
             link_close(link)
             XCTAssertFalse(FileManager.default.fileExists(atPath: server.path))
         }
+
+        func testAProgramCanWriteItsErrorsNowhere() throws {
+            let program = Process()
+            program.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\cmd.exe")
+            program.arguments = ["/d", "/c", "whoami 1>&2"]
+            program.standardInput = FileHandle.nowhere
+            program.standardError = FileHandle.nowhere
+            try program.run()
+            program.waitUntilExit()
+            XCTAssertEqual(program.terminationStatus, 0)
+        }
     }
 #endif
