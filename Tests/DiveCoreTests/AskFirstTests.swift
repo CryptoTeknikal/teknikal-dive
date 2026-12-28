@@ -3,7 +3,7 @@ import XCTest
 @testable import DiveCore
 
 final class AskFirstTests: XCTestCase {
-    private let ask = AskFirst()
+    private let ask = AskFirst(on: .mac)
     private let notes = Front(app: "Notes", bundleID: "com.apple.Notes")
     private let finder = Front(app: "Finder", bundleID: "com.apple.finder")
 

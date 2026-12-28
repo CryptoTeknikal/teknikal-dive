@@ -10,7 +10,8 @@ public struct KeyCombo: Equatable, Sendable {
         public let code: UInt16
 
         public static let returnKey = Key(name: "return", code: 36)
-        public static let delete = Key(name: "delete", code: 51)
+        public static let backspace = Key(name: "backspace", code: 51)
+        public static let forwardDelete = Key(name: "forwarddelete", code: 117)
     }
 
     public let key: Key
@@ -21,10 +22,10 @@ public struct KeyCombo: Equatable, Sendable {
         self.modifiers = modifiers
     }
 
-    public init?(_ text: String) {
+    public init?(_ text: String, on platform: Platform = .current) {
         var parts = text.lowercased().split(separator: "+", omittingEmptySubsequences: true)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        guard let last = parts.popLast(), let key = KeyCombo.key(named: last) else { return nil }
+        guard let last = parts.popLast(), let key = KeyCombo.key(named: platform.keyAliases[last] ?? last) else { return nil }
         var modifiers = Set<Modifier>()
         for part in parts {
             guard let modifier = KeyCombo.modifierNames[part] else { return nil }
@@ -38,10 +39,12 @@ public struct KeyCombo: Equatable, Sendable {
         self.init(key: Key(name: name, code: code), modifiers: modifiers)
     }
 
-    public var symbols: String {
-        let order: [(Modifier, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
-        let marks = order.filter { modifiers.contains($0.0) }.map(\.1).joined()
-        return marks + (key.name.count == 1 ? key.name.uppercased() : key.name.capitalized)
+    public func symbols(on platform: Platform = .current) -> String {
+        let plain = key.name.count == 1 ? key.name.uppercased() : key.name.capitalized
+        let shown = platform.keyNames[key.name] ?? plain
+        let order: [Modifier] = [.control, .option, .shift, .command]
+        let marks = order.filter(modifiers.contains).compactMap { platform.modifierNames[$0] }
+        return (marks + [shown]).joined(separator: platform.keySeparator)
     }
 
     public var text: String {
@@ -54,13 +57,13 @@ public struct KeyCombo: Equatable, Sendable {
     }
 
     private static let modifierNames: [String: Modifier] = [
-        "cmd": .command, "command": .command, "meta": .command,
+        "cmd": .command, "command": .command, "meta": .command, "win": .command, "windows": .command,
         "opt": .option, "option": .option, "alt": .option,
         "ctrl": .control, "control": .control, "shift": .shift,
     ]
 
     private static let aliases = [
-        "enter": "return", "esc": "escape", "backspace": "delete", "del": "delete",
+        "enter": "return", "esc": "escape",
         "arrowleft": "left", "arrowright": "right", "arrowup": "up", "arrowdown": "down",
         "page_up": "pageup", "page_down": "pagedown", "spacebar": "space",
     ]
@@ -71,7 +74,7 @@ public struct KeyCombo: Equatable, Sendable {
         "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31,
         "u": 32, "[": 33, "i": 34, "p": 35, "return": 36, "l": 37, "j": 38, "'": 39, "k": 40,
         ";": 41, "\\": 42, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47, "tab": 48, "space": 49,
-        "`": 50, "delete": 51, "escape": 53, "f5": 96, "f6": 97, "f7": 98, "f3": 99, "f8": 100,
+        "`": 50, "backspace": 51, "escape": 53, "f5": 96, "f6": 97, "f7": 98, "f3": 99, "f8": 100,
         "f9": 101, "f11": 103, "f10": 109, "f12": 111, "home": 115, "pageup": 116,
         "f13": 105, "f16": 106, "f14": 107, "f15": 113, "f17": 64, "f18": 79, "f19": 80, "f20": 90,
         "forwarddelete": 117, "f4": 118, "end": 119, "f2": 120, "pagedown": 121, "f1": 122,

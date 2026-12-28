@@ -81,7 +81,7 @@ final class AskTests: XCTestCase {
         XCTAssertTrue(heard[0].contains("from F - Assistant"))
         XCTAssertTrue(heard[0].contains("<ask>\nkirim ke Budi\n</ask>"))
         await dive.stop()
-        XCTAssertEqual(Report(turns.all[0]), Report(.stopped, "The user stopped it on the Mac."))
+        XCTAssertEqual(Report(turns.all[0]), Report(.stopped, "The user stopped it on the \(Platform.current.name)."))
     }
 
     func testAnAnswerFitsOnlyTheQuestionItIsFor() {

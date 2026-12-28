@@ -112,7 +112,7 @@ struct SetupView: View {
             }
             Section {
                 LabeledContent("Hotkey") {
-                    Button(isRecording ? "Press the keys..." : settings.hotkey.symbols) { isRecording.toggle() }
+                    Button(isRecording ? "Press the keys..." : settings.hotkey.symbols()) { isRecording.toggle() }
                         .background(KeyCatcher(isOn: $isRecording, onKeys: use))
                 }
             } footer: {

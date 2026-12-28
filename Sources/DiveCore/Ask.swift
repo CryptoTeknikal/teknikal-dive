@@ -71,7 +71,7 @@ public struct Report: Encodable, Equatable, Sendable {
         switch turn.outcome {
         case .done: self.init(.done, turn.answer, did: turn.did)
         case .failed: self.init(.failed, turn.answer, did: turn.did)
-        case .stopped: self.init(.stopped, "The user stopped it on the Mac.", did: turn.did)
+        case .stopped: self.init(.stopped, "The user stopped it on the \(Platform.current.name).", did: turn.did)
         }
     }
 

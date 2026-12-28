@@ -197,7 +197,7 @@ public actor Dive {
         let target = hasTarget ? await mac.target(of: step) : nil
         if step.element != nil, target == nil { return "Element \(step.element ?? 0) is not there any more." }
         let front = await mac.front()
-        if step.writes, front.focused?.isSecure == true {
+        if step.writes(), front.focused?.isSecure == true {
             return "That is a password field: the user has to type it."
         }
         let reason = await mustAsk() ? askFirst.reason(for: step, target: target, front: front) : nil
